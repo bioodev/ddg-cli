@@ -38,6 +38,9 @@ go run . -n 5 "consulta"                            # run without building
 - Flags are reordered by `splitArgs` so they work before or after the query.
   Unknown `-something` tokens stay in the query, which is what keeps
   `-site:example.com` working.
+- Date restriction is the `df` parameter on the first request. Do not try to
+  filter by date on this side: DuckDuckGo returns no publication dates. The
+  cursor echoed in `next_form` already carries `df`, so pagination keeps it.
 
 ## Docs
 

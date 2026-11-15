@@ -16,6 +16,7 @@ This repository is a **fork** of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-
 - **Friendly flags:** `-n`, `-r`, `-p`, `-u`, `-md`, `-no-color`, `-no-dedupe`.
 - **Duplicate filtering** across pages.
 - **Result filters:** `-d`/`-x` for domains and `-g`/`-G` for regex, applied as results arrive.
+- **Date ranges:** `-df` for presets (`d`, `w`, `m`, `y`) or an explicit range, plus `-since`/`-until`.
 - **Flags anywhere.** Filters can follow the query; upstream required them first.
 
 ## Requirements
@@ -62,6 +63,8 @@ ddg-cli -n 50 -p 5 rust async
 ddg-cli -n 10 "rust async" -x github.com,reddit.com
 ddg-cli -u "golang spec" -d go.dev,pkg.go.dev
 ddg-cli -n 20 "python typing" -g 'mypy|typeshed'
+ddg-cli -n 10 "go release" -df y
+ddg-cli -n 10 "golang generics" -since 2022-01-01 -until 2022-12-31
 ```
 
 ## Options
@@ -83,6 +86,9 @@ ddg-cli -n 20 "python typing" -g 'mypy|typeshed'
 | `-x` | `-exclude-domain` | Drop these domains (comma separated) | |
 | `-g` | `-grep` | Keep results whose title or description matches this regex | |
 | `-G` | `-exclude-grep` | Drop results whose title or description matches this regex | |
+| `-df` | `-date` | Date restriction: `d`, `w`, `m`, `y` or `YYYY-MM-DD..YYYY-MM-DD` | |
+| `-since` | | Earliest date, `YYYY-MM-DD` | |
+| `-until` | | Latest date, `YYYY-MM-DD` | |
 | `-version` | `-v` | Print version information and exit | `false` |
 
 Run `ddg-cli -h` for the built-in help.
@@ -135,6 +141,29 @@ Behaviour worth knowing:
 - `-d` and `-x` accept what you paste from a browser: `https://www.example.com/path` becomes `example.com`.
 - `-g` and `-G` are case-insensitive. They match the title and the description; the URL is not searched. Use `-x` when you want to filter by domain.
 - Filters run before the count, and query operators are unaffected by them.
+
+## Filtering by date
+
+Date restriction is a **query restriction**, not a result filter: it goes to DuckDuckGo as the `df` parameter. That matters because DuckDuckGo's results carry no publication date, so there is nothing on this side to compare against.
+
+```bash
+ddg-cli -n 10 "go release" -df y                    # past year
+ddg-cli -n 10 "go release" -df m                    # past month
+ddg-cli -n 10 "go release" -df w                    # past week
+ddg-cli -n 10 "go release" -df d                    # past day
+ddg-cli -n 10 "golang generics" -df 2022-01-01..2022-12-31
+ddg-cli -n 10 "golang generics" -since 2022-01-01 -until 2022-12-31
+```
+
+Rules and limits worth knowing:
+
+- `-df` and `-since`/`-until` are mutually exclusive; mixing them is an error rather than a guess.
+- `-since` alone means "from that date until today". `-until` alone means "from 1990-01-01 until that date".
+- The spelled-out presets also work: `today`, `week`, `month`, `year`.
+- The restriction survives pagination: DuckDuckGo echoes `df` inside its own `next_form` cursor, so later pages stay inside the window.
+- There is **no sort-by-date** option. The Lite endpoint exposes no sort parameter, so results arrive in DuckDuckGo's relevance order, not chronological order.
+- DDG decides what counts as in-range from its own indexing. A hit can occasionally sit slightly outside the window; that is the engine's behaviour, not a bug here.
+- For anything finer than a day, or relative windows like "the last three weeks", there is no DuckDuckGo equivalent, so the CLI rejects the input instead of rounding it silently.
 
 ## Exit codes
 
