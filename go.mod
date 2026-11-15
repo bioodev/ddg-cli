@@ -1,4 +1,4 @@
-module github.com/kr4phy/ddg-cli
+module gitea.bioodev.work/bioodev/ddg-cli
 
 go 1.26.2
 
