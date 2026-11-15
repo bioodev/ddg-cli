@@ -26,6 +26,9 @@ const (
 	ansiCyan  = "\x1b[36m"
 )
 
+// errReported marks a usage error that has already been printed.
+var errReported = errors.New("usage error already reported")
+
 type options struct {
 	limit       int
 	pages       int
@@ -39,6 +42,7 @@ type options struct {
 	noColor     bool
 	noDedupe    bool
 	showVersion bool
+	filter      *Filter
 	query       string
 }
 
@@ -47,6 +51,10 @@ func main() {
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			os.Exit(exitOK)
+		}
+		// errReported means the flag package already printed the problem.
+		if !errors.Is(err, errReported) {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		}
 		os.Exit(exitUsage)
 	}
@@ -59,6 +67,7 @@ func main() {
 	searcher := NewSearcher(opts.region, opts.safeSearch, opts.timeout)
 	searcher.MaxPages = opts.pages
 	searcher.NoDedupe = opts.noDedupe
+	searcher.Filter = opts.filter
 
 	results, searchErr := searcher.Search(opts.query, opts.limit)
 
@@ -121,6 +130,21 @@ func parseFlags(args []string) (options, error) {
 	flags.BoolVar(&opts.noColor, "no-color", false, "disable ANSI colors")
 	flags.BoolVar(&opts.noDedupe, "no-dedupe", false, "keep duplicate URLs")
 
+	var (
+		onlyDomains    string
+		excludeDomains string
+		includePattern string
+		excludePattern string
+	)
+	flags.StringVar(&onlyDomains, "d", "", "keep only these domains (comma separated)")
+	flags.StringVar(&onlyDomains, "only-domain", "", "alias for -d")
+	flags.StringVar(&excludeDomains, "x", "", "drop these domains (comma separated)")
+	flags.StringVar(&excludeDomains, "exclude-domain", "", "alias for -x")
+	flags.StringVar(&includePattern, "g", "", "keep results whose title or description matches this regex")
+	flags.StringVar(&includePattern, "grep", "", "alias for -g")
+	flags.StringVar(&excludePattern, "G", "", "drop results whose title or description matches this regex")
+	flags.StringVar(&excludePattern, "exclude-grep", "", "alias for -G")
+
 	flags.BoolVar(&opts.showVersion, "version", false, "print version information and exit")
 	flags.BoolVar(&opts.showVersion, "v", false, "alias for -version")
 
@@ -133,17 +157,33 @@ func parseFlags(args []string) (options, error) {
 		fmt.Fprint(out, "  ddg-cli -n 20 -m golang cli\n")
 		fmt.Fprint(out, "  ddg-cli -u kubernetes helm\n")
 		fmt.Fprint(out, "  ddg-cli -md -r cl-es trámite pase escolar\n")
-		fmt.Fprint(out, "  ddg-cli -j open source licenses | jq '.[].url'\n\n")
+		fmt.Fprint(out, "  ddg-cli -j open source licenses | jq '.[].url'\n")
+		fmt.Fprint(out, "  ddg-cli -n 10 rust async -x github.com,reddit.com\n")
+		fmt.Fprint(out, "  ddg-cli -u golang spec -d go.dev,pkg.go.dev\n")
+		fmt.Fprint(out, "  ddg-cli -n 20 python typing -g 'mypy|typeshed'\n\n")
 		fmt.Fprint(out, "Options:\n")
 		flags.PrintDefaults()
 		fmt.Fprint(out, "\nNotes:\n")
-		fmt.Fprint(out, "  - Put the query after the options.\n")
+		fmt.Fprint(out, "  - Flags may appear before or after the query.\n")
 		fmt.Fprint(out, "  - Remaining arguments are joined into a single query.\n")
 		fmt.Fprint(out, "  - -limit above 10 is honoured by walking several result pages.\n")
 	}
 
-	if err := flags.Parse(args); err != nil {
-		return opts, err
+	// Let flags appear before or after the query. The standard flag package
+	// stops parsing at the first positional argument, which silently turned
+	// `ddg-cli rust -x github.com` into a search for "rust -x github.com".
+	takesValue := make(map[string]bool)
+	flags.VisitAll(func(f *flag.Flag) {
+		_, isBool := f.Value.(interface{ IsBoolFlag() bool })
+		takesValue[f.Name] = !isBool
+	})
+
+	if err := flags.Parse(splitArgs(args, takesValue)); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return opts, err
+		}
+		// The flag package already printed the message and the usage text.
+		return opts, errReported
 	}
 
 	// -v must work without a query, so it is resolved before the query check.
@@ -169,7 +209,61 @@ func parseFlags(args []string) (options, error) {
 	}
 	opts.timeout = time.Duration(timeoutSeconds) * time.Second
 
+	filter, err := buildFilter(onlyDomains, excludeDomains, includePattern, excludePattern)
+	if err != nil {
+		return opts, err
+	}
+	opts.filter = filter
+
 	return opts, nil
+}
+
+// splitArgs reorders arguments so every flag comes before the query, while
+// leaving anything that is not a registered flag in the query itself. That
+// keeps query operators like `-site:example.com` working.
+func splitArgs(args []string, takesValue map[string]bool) []string {
+	flagsPart := make([]string, 0, len(args))
+	positional := make([]string, 0, len(args))
+
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+
+		if arg == "--" {
+			positional = append(positional, args[i+1:]...)
+			break
+		}
+
+		if len(arg) < 2 || arg[0] != '-' {
+			positional = append(positional, arg)
+			continue
+		}
+
+		name := strings.TrimLeft(arg, "-")
+
+		if eq := strings.Index(name, "="); eq >= 0 {
+			if _, ok := takesValue[name[:eq]]; ok {
+				flagsPart = append(flagsPart, arg)
+				continue
+			}
+			positional = append(positional, arg)
+			continue
+		}
+
+		wantsValue, ok := takesValue[name]
+		if !ok {
+			// Unknown flag: it belongs to the query, e.g. "-site:example.com".
+			positional = append(positional, arg)
+			continue
+		}
+
+		flagsPart = append(flagsPart, arg)
+		if wantsValue && i+1 < len(args) {
+			flagsPart = append(flagsPart, args[i+1])
+			i++
+		}
+	}
+
+	return append(flagsPart, positional...)
 }
 
 // writeResults renders results in the requested format.

@@ -53,6 +53,9 @@ type Searcher struct {
 	SafeSearch int
 	Delay      time.Duration
 	MaxPages   int
+	// Filter, when set, drops results the engine returned. Filtering happens
+	// before the count, so -limit counts matching results, not raw ones.
+	Filter *Filter
 	// NoDedupe keeps repeated URLs across pages, which DuckDuckGo sometimes
 	// emits for very broad queries.
 	NoDedupe bool
@@ -106,6 +109,12 @@ func (s *Searcher) Search(query string, limit int) ([]SearchResult, error) {
 
 		added := 0
 		for _, row := range rows {
+			// The filter runs before the count: a dropped result must not use
+			// up one of the requested slots, otherwise -limit would lie.
+			if !s.Filter.Match(row) {
+				continue
+			}
+
 			if !s.NoDedupe {
 				if _, dup := seen[row.URL]; dup {
 					continue
@@ -122,9 +131,12 @@ func (s *Searcher) Search(query string, limit int) ([]SearchResult, error) {
 			}
 		}
 
-		// No cursor and no new rows both mean "stop": either DuckDuckGo has no
-		// further pages, or the next page only repeats what we already have.
-		if next == nil || added == 0 {
+		if next == nil {
+			break
+		}
+		// With a filter active, a page full of rejected results is normal: keep
+		// walking until the limit is met or the pages run out.
+		if added == 0 && !s.Filter.Active() {
 			break
 		}
 		cursor = next
