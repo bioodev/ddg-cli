@@ -15,6 +15,8 @@ This repository is a **fork** of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-
 - **New output modes:** `-u` (URLs only), `-md` (markdown), plus colour on a terminal.
 - **Friendly flags:** `-n`, `-r`, `-p`, `-u`, `-md`, `-no-color`, `-no-dedupe`.
 - **Duplicate filtering** across pages.
+- **Result filters:** `-d`/`-x` for domains and `-g`/`-G` for regex, applied as results arrive.
+- **Flags anywhere.** Filters can follow the query; upstream required them first.
 
 ## Requirements
 
@@ -57,6 +59,9 @@ ddg-cli -u kubernetes helm | head -5
 ddg-cli -md -r cl-es trámite pase escolar
 ddg-cli -j open source licenses | jq '.[].url'
 ddg-cli -n 50 -p 5 rust async
+ddg-cli -n 10 "rust async" -x github.com,reddit.com
+ddg-cli -u "golang spec" -d go.dev,pkg.go.dev
+ddg-cli -n 20 "python typing" -g 'mypy|typeshed'
 ```
 
 ## Options
@@ -74,6 +79,10 @@ ddg-cli -n 50 -p 5 rust async
 | `-json` | `-j` | Print results as JSON | `false` |
 | `-no-color` | | Disable ANSI colours | `false` |
 | `-no-dedupe` | | Keep duplicate URLs | `false` |
+| `-d` | `-only-domain` | Keep only these domains (comma separated) | |
+| `-x` | `-exclude-domain` | Drop these domains (comma separated) | |
+| `-g` | `-grep` | Keep results whose title or description matches this regex | |
+| `-G` | `-exclude-grep` | Drop results whose title or description matches this regex | |
 | `-version` | `-v` | Print version information and exit | `false` |
 
 Run `ddg-cli -h` for the built-in help.
@@ -94,6 +103,38 @@ Default output, colourised only when stdout is a terminal:
 - `-j` prints JSON with lowercase keys: `index`, `title`, `url`, `description`.
 
 Colour is disabled automatically when output is piped or redirected, and whenever `NO_COLOR` is set.
+
+## Filtering results
+
+There are two different things, and they compose.
+
+**Query operators** narrow the search server-side. DuckDuckGo understands them, so nothing needs to be done here:
+
+```bash
+ddg-cli -u "site:go.dev generics"                 # only one site
+ddg-cli -u "rust async -site:github.com"          # exclude a site
+ddg-cli -u "golang spec filetype:pdf"             # only PDFs
+ddg-cli -u '"garbage collector" go'               # exact phrase
+```
+
+`site:`, `-site:` and `filetype:` are reliable. `intitle:` is accepted but the Lite endpoint treats it as a hint rather than a restriction.
+
+**Result filters** run on this side, after DuckDuckGo answers. Use them when a few domains are recurring noise for a whole topic and rewriting every query gets tiring:
+
+```bash
+ddg-cli -n 10 "rust async" -x github.com,reddit.com   # drop domains
+ddg-cli -u "golang spec" -d go.dev,pkg.go.dev         # keep only those domains
+ddg-cli -n 20 "python typing" -g 'mypy|typeshed'      # keep matching titles/descriptions
+ddg-cli -n 20 "python typing" -G 'tutorial|youtube'   # drop matching titles/descriptions
+```
+
+Behaviour worth knowing:
+
+- `-limit` counts **matching** results, not raw ones. If a page is rejected entirely, the search keeps walking pages until the limit is met or the pages run out. A heavily filtered query is therefore slower: each extra page costs about 0.7s.
+- A bare domain also matches its subdomains: `-d go.dev` keeps `go.dev` and `blog.go.dev`. `pkg.go.dev` is a different registrable domain and is **not** matched.
+- `-d` and `-x` accept what you paste from a browser: `https://www.example.com/path` becomes `example.com`.
+- `-g` and `-G` are case-insensitive. They match the title and the description; the URL is not searched. Use `-x` when you want to filter by domain.
+- Filters run before the count, and query operators are unaffected by them.
 
 ## Exit codes
 

@@ -31,6 +31,13 @@ go run . -n 5 "consulta"                            # run without building
 - Never print `No results found.` for an anti-bot challenge. Return `ErrBlocked`
   and exit `3`.
 - HTTP calls must go through `Searcher.Client`, which has a timeout.
+- Result filters must run **before** the result count, never after: `-limit`
+  counts matching results. With a filter active, a page with no matches does
+  not mean "stop" — keep walking pages until the limit is met or the cursor
+  runs out.
+- Flags are reordered by `splitArgs` so they work before or after the query.
+  Unknown `-something` tokens stay in the query, which is what keeps
+  `-site:example.com` working.
 
 ## Docs
 
