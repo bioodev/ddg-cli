@@ -34,6 +34,20 @@ go env -w GOPRIVATE=gitea.bioodev.work
 go install gitea.bioodev.work/bioodev/ddg-cli@latest
 ```
 
+## As an agent skill
+
+The repo ships a skill for coding agents at `skills/ddg-cli/SKILL.md`. Link it
+into your agent's skills directory so it is discovered:
+
+```bash
+ln -sfn "$PWD/skills/ddg-cli" ~/.config/opencode/skills/ddg-cli
+```
+
+The skill teaches when to reach for this tool (finding URLs) and when not to
+(reading a page, library docs, a repo), plus the traps that waste time:
+quoting regexes that contain `|`, `exit 3` meaning "rate limited, wait", and
+`-limit` counting matches rather than raw results.
+
 ## Quick start
 
 ```bash
