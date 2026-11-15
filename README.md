@@ -2,165 +2,127 @@
 
 Get DuckDuckGo search results quickly from your terminal.
 
-`ddg-cli` is a lightweight DuckDuckGo CLI client written in Go. It uses the DuckDuckGo Lite endpoint and keeps dependencies minimal.
+`ddg-cli` is a lightweight DuckDuckGo CLI client written in Go. It scrapes the DuckDuckGo Lite endpoint and keeps dependencies minimal (standard library plus `golang.org/x/net/html`).
 
-## Features
+This repository is a **fork** of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli) maintained at `gitea.bioodev.work/bioodev/ddg-cli`. It keeps the upstream design and fixes the parts that got in the way of daily use.
 
-- Search DuckDuckGo with query syntax similar to the website.
-- Limit result count with `-limit` (`-l`).
-- Toggle concise output with `-minimal-output` (`-m`).
-- Filter by region with `-region` (`-kl`).
-- Control safe search with `-safe-search` (`-kp`).
-- Output results as JSON with `-json` (`-j`).
-- Print version information with `-version` (`-v`).
-- Keep dependencies minimal (Go standard library + `golang.org/x/net/html`).
+## What this fork changes
 
-## Planned Features
-
-- TUI support: A text-based UI to browse results without re-running the command.
-- Result cache: Use file based cache for faster response.
-- Formatted and colored output: Improved terminal table layouts and color support for better readability.
+- **Pagination actually works.** Upstream declared a `page` parameter and never used it, so `-limit 100` silently returned 10 results. This fork walks real result pages.
+- **HTTP timeout.** Upstream used `http.DefaultClient`, which never times out; a stalled connection could hang the process forever. Now `-timeout` (default 15s).
+- **Lowercase JSON keys.** Upstream serialised exported Go fields, producing `"Index"`/`"Title"`/`"URL"`. Now `index`/`title`/`url`/`description`.
+- **Anti-bot detection.** When DuckDuckGo serves its challenge page, the CLI says so and exits `3`. Upstream printed `No results found.`, which is misleading.
+- **New output modes:** `-u` (URLs only), `-md` (markdown), plus colour on a terminal.
+- **Friendly flags:** `-n`, `-r`, `-p`, `-u`, `-md`, `-no-color`, `-no-dedupe`.
+- **Duplicate filtering** across pages.
 
 ## Requirements
 
-- Go 1.26.2 or later
+- Go 1.26.2 or later (only to build)
 
 ## Installation
 
-### Option A: Download from releases
-
-Download the latest archive for your platform from [releases](https://github.com/kr4phy/ddg-cli/releases/latest), then extract and run it.
-
-### Option B: Install using go
-
-Use `go install` to install the binary:
+### Build from source
 
 ```bash
-go install github.com/kr4phy/ddg-cli@latest
+git clone https://gitea.bioodev.work/bioodev/ddg-cli
+cd ddg-cli
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ddg-cli .
+install -m 755 ddg-cli ~/.local/bin/ddg-cli
 ```
 
-### Option C: Build from source
+### Install using go
 
-Clone this repository:
+Because the module lives on a private Gitea instance, tell Go where to find it:
 
 ```bash
-git clone https://github.com/kr4phy/ddg-cli
-```
-
-Build the binary:
-```bash
-go build .
-```
-
-Run the built binary:
-```bash
-./ddg-cli
-```
-
-Run directly:
-```bash
-go run .
-```
-
-Install globally (optional):
-```bash
-go install .
+go env -w GOPRIVATE=gitea.bioodev.work
+go install gitea.bioodev.work/bioodev/ddg-cli@latest
 ```
 
 ## Usage
 
-Basic:
-
 ```bash
-./ddg-cli <query>
+ddg-cli [options] <query>
 ```
 
-With options:
+Put the query after the options. Remaining arguments are joined into a single query string.
+
+### Examples
 
 ```bash
-./ddg-cli [options] <query>
+ddg-cli golang
+ddg-cli -n 20 -m golang cli
+ddg-cli -u kubernetes helm | head -5
+ddg-cli -md -r cl-es trámite pase escolar
+ddg-cli -j open source licenses | jq '.[].url'
+ddg-cli -n 50 -p 5 rust async
 ```
-Note: Put the query after options. Any remaining tokens are joined into a single query string.
-
-Examples:
-
-```bash
-./ddg-cli github
-./ddg-cli -limit 5 golang cli
-./ddg-cli -m linux terminal search
-./ddg-cli -json open source licenses
-./ddg-cli -region us-en -safe-search 1 github actions
-```
-
-Note: If you are still not receiving search results, try visiting [lite.duckduckgo.com/lite](https://lite.duckduckgo.com/lite) or [html.duckduckgo.com/html](https://html.duckduckgo.com/html) with your browser. Captcha may be the cause. This tool cannot solve captchas. :(
 
 ## Options
 
-| Option | Alias | Description | Default |
+| Option | Aliases | Description | Default |
 | --- | --- | --- | --- |
-| `-limit` | `-l` | Limit the number of results | `10` |
+| `-limit` | `-l`, `-n` | Maximum number of results | `10` |
+| `-pages` | `-p` | Maximum pages to fetch (10 results each) | `10` |
+| `-region` | `-r`, `-kl` | DuckDuckGo region (`wt-wt`, `us-en`, `cl-es`, …) | `wt-wt` |
+| `-safe-search` | `-kp` | `1` on, `-1` moderate, `-2` off | `-1` |
+| `-timeout` | | HTTP timeout in seconds | `15` |
 | `-minimal-output` | `-m` | Show only title and URL | `false` |
-| `-region` | `-kl` | Set DuckDuckGo region | `wt-wt` |
-| `-safe-search` | `-kp` | Safe search level (`1` on, `-1` moderate, `-2` off) | `-1` |
-| `-json` | `-j` | Output search results as JSON | `false` |
+| `-urls` | `-u` | Print only URLs, one per line | `false` |
+| `-markdown` | `-md` | Print results as a markdown list | `false` |
+| `-json` | `-j` | Print results as JSON | `false` |
+| `-no-color` | | Disable ANSI colours | `false` |
+| `-no-dedupe` | | Keep duplicate URLs | `false` |
 | `-version` | `-v` | Print version information and exit | `false` |
 
-Run `./ddg-cli -h` to see the latest built-in help output.
-Version output uses Go build information and may show `devel` when built from a local checkout.
+Run `ddg-cli -h` for the built-in help.
 
-If no query is provided, the program prints usage and exits.
-If no results are found, it prints `No results found.`
+## Output formats
 
-## Output Format
+Default output, colourised only when stdout is a terminal:
 
-Default output:
-- Numbered title
-- URL
-- Description (omitted with `-minimal-output`)
+```
+1.	Helm
+	URL: https://helm.sh/
+	Description: The package manager for Kubernetes ...
+```
 
-JSON output (`-json`) returns an array of objects with:
-- `Index`
-- `Title`
-- `URL`
-- `Description`
+- `-m` drops the description.
+- `-u` prints bare URLs, one per line, for pipelines.
+- `-md` prints a markdown list.
+- `-j` prints JSON with lowercase keys: `index`, `title`, `url`, `description`.
 
-## Optimizations
+Colour is disabled automatically when output is piped or redirected, and whenever `NO_COLOR` is set.
 
-Compared with `ddgr`, this Go implementation shows lower user/system CPU time and lower peak memory in this test, while some I/O-related metrics may vary depending on the run.
-The table below is a raw comparison measured with `/usr/bin/time -v`.
+## Exit codes
 
-| Metric | ddgr (v2.2) | ddg-cli | Improvement / Difference |
-| --- | --- | --- | --- |
-| Command being timed | "ddgr --np github" | "ddg-cli github" | - |
-| User time (seconds) | 0.18 | 0.02 | ddg-cli is ~9.0x faster |
-| System time (seconds) | 0.06 | 0.01 | ddg-cli uses ~83% less system time |
-| Percent of CPU this job got | 16% | 3% | ddg-cli uses ~81% less CPU |
-| Elapsed (wall clock) time (h:mm:ss or m:ss) | 0:01.52 | 0:01.08 | ddg-cli is 0.44s faster |
-| Average shared text size (kbytes) | 0 | 0 | Identical |
-| Average unshared data size (kbytes) | 0 | 0 | Identical |
-| Average stack size (kbytes) | 0 | 0 | Identical |
-| Average total size (kbytes) | 0 | 0 | Identical |
-| Maximum resident set size (kbytes) | 32016 | 12640 | ddg-cli uses ~61% less RAM |
-| Average resident set size (kbytes) | 0 | 0 | Identical |
-| Major (requiring I/O) page faults | 161 | 88 | ddg-cli has ~45% fewer major page faults |
-| Minor (reclaiming a frame) page faults | 5390 | 1693 | ddg-cli has ~69% fewer memory reclaims |
-| Voluntary context switches | 462 | 481 | ddgr switches slightly less frequently |
-| Involuntary context switches | 68 | 40 | ddg-cli has ~41% fewer forced switches |
-| Swaps | 0 | 0 | None |
-| File system inputs | 39016 | 13400 | ddg-cli reads ~66% less data |
-| File system outputs | 0 | 0 | None |
-| Socket messages sent | 0 | 0 | None |
-| Socket messages received | 0 | 0 | None |
-| Signals delivered | 0 | 0 | None |
-| Page size (bytes) | 4096 | 4096 | Identical |
-| Exit status | 0 | 0 | Both Success |
+| Code | Meaning |
+| --- | --- |
+| `0` | Success (including "no results") |
+| `1` | Request or parse error |
+| `2` | Usage error |
+| `3` | DuckDuckGo returned its anti-bot challenge |
 
-`ddg-cli` uses the DuckDuckGo Lite endpoint instead of the full HTML endpoint.
-The project also keeps dependencies small by using only the standard library plus `golang.org/x/net/html` and all releases compiled with flag `-ldflags "-w -s"` for smaller output binary.
+## How pagination works
 
-Benchmark note: These are single-run measurements and can vary by network, cache state, machine load, and DuckDuckGo response time.
+The obvious approach — appending `&s=10` to the Lite URL — does not work. DuckDuckGo accepts the parameter and returns the same first page every time. The same is true of `html.duckduckgo.com`, and the `/d.js` endpoint answers with a JavaScript challenge.
+
+Real pagination goes through the page's own `next_form`: a `POST /lite/` carrying the hidden fields (`q`, `s`, `dc`, `vqd`, `nextParams`, …). This fork parses that form, submits it, and follows the cursor, pausing between pages. If a page yields nothing new, it stops rather than looping.
+
+That cursor is undocumented and DuckDuckGo can change it without notice. If pagination breaks, `-limit` above 10 degrades to a single page rather than returning wrong data.
+
+## Notes
+
+- If you get no results, try visiting [lite.duckduckgo.com/lite](https://lite.duckduckgo.com/lite) in a browser. A captcha may be the cause; this tool cannot solve captchas.
+- Only the standard library and `golang.org/x/net/html` are used.
 
 ## License
 
-This project is licensed under the GNU General Public License v3.0.
-See `LICENSE` for details.
+Apache License 2.0. See `LICENSE` for details.
+
+Upstream was GPL-3.0 until 2026-06-03, when the author relicensed it to Apache-2.0. This fork follows the current upstream licence.
+
+## Acknowledgements
+
+Based on [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). The `ddg-specs/` directory with the endpoint research comes from upstream.
