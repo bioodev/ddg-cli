@@ -14,6 +14,12 @@ Four files carry the logic:
 - `filter.go` — client-side result filters (`-d`, `-x`, `-g`, `-G`).
 - `date.go` — date presets and ranges (`-df`, `-since`, `-until`).
 
+## Before you start
+
+Read `PROGRESS.md` and confirm with the person which task to pick up before
+touching code. It carries the current state — what works, what is pending, and
+the dead ends already tried — so you do not repeat work that failed.
+
 ## Commands
 
 ```bash
