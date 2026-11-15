@@ -43,6 +43,7 @@ type options struct {
 	noDedupe    bool
 	showVersion bool
 	filter      *Filter
+	dateFilter  string
 	query       string
 }
 
@@ -68,6 +69,7 @@ func main() {
 	searcher.MaxPages = opts.pages
 	searcher.NoDedupe = opts.noDedupe
 	searcher.Filter = opts.filter
+	searcher.DateFilter = opts.dateFilter
 
 	results, searchErr := searcher.Search(opts.query, opts.limit)
 
@@ -145,6 +147,16 @@ func parseFlags(args []string) (options, error) {
 	flags.StringVar(&excludePattern, "G", "", "drop results whose title or description matches this regex")
 	flags.StringVar(&excludePattern, "exclude-grep", "", "alias for -G")
 
+	var (
+		datePreset string
+		sinceDate  string
+		untilDate  string
+	)
+	flags.StringVar(&datePreset, "df", "", "restrict by date: d, w, m, y or YYYY-MM-DD..YYYY-MM-DD")
+	flags.StringVar(&datePreset, "date", "", "alias for -df")
+	flags.StringVar(&sinceDate, "since", "", "earliest date, YYYY-MM-DD")
+	flags.StringVar(&untilDate, "until", "", "latest date, YYYY-MM-DD")
+
 	flags.BoolVar(&opts.showVersion, "version", false, "print version information and exit")
 	flags.BoolVar(&opts.showVersion, "v", false, "alias for -version")
 
@@ -160,7 +172,9 @@ func parseFlags(args []string) (options, error) {
 		fmt.Fprint(out, "  ddg-cli -j open source licenses | jq '.[].url'\n")
 		fmt.Fprint(out, "  ddg-cli -n 10 rust async -x github.com,reddit.com\n")
 		fmt.Fprint(out, "  ddg-cli -u golang spec -d go.dev,pkg.go.dev\n")
-		fmt.Fprint(out, "  ddg-cli -n 20 python typing -g 'mypy|typeshed'\n\n")
+		fmt.Fprint(out, "  ddg-cli -n 20 python typing -g 'mypy|typeshed'\n")
+		fmt.Fprint(out, "  ddg-cli -n 10 go release -df y\n")
+		fmt.Fprint(out, "  ddg-cli -n 10 golang generics -since 2023-01-01 -until 2023-12-31\n\n")
 		fmt.Fprint(out, "Options:\n")
 		flags.PrintDefaults()
 		fmt.Fprint(out, "\nNotes:\n")
@@ -214,6 +228,12 @@ func parseFlags(args []string) (options, error) {
 		return opts, err
 	}
 	opts.filter = filter
+
+	dateFilter, err := buildDateFilter(datePreset, sinceDate, untilDate)
+	if err != nil {
+		return opts, err
+	}
+	opts.dateFilter = dateFilter
 
 	return opts, nil
 }
@@ -351,7 +371,7 @@ func colorEnabled(opts options) bool {
 
 // forkVersion is this fork's own version. buildVersion can override it at
 // build time with -ldflags "-X main.buildVersion=v1.0.0".
-const forkVersion = "v0.4.0"
+const forkVersion = "v0.5.0"
 
 var buildVersion string
 

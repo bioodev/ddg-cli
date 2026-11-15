@@ -56,6 +56,10 @@ type Searcher struct {
 	// Filter, when set, drops results the engine returned. Filtering happens
 	// before the count, so -limit counts matching results, not raw ones.
 	Filter *Filter
+	// DateFilter is passed to DuckDuckGo as `df`: a preset (d, w, m, y) or a
+	// YYYY-MM-DD..YYYY-MM-DD range. DuckDuckGo echoes it in the pagination
+	// cursor, so later pages keep the restriction.
+	DateFilter string
 	// NoDedupe keeps repeated URLs across pages, which DuckDuckGo sometimes
 	// emits for very broad queries.
 	NoDedupe bool
@@ -151,6 +155,9 @@ func (s *Searcher) fetchFirstPage(query string) ([]SearchResult, url.Values, err
 	params.Set("q", query)
 	params.Set("kl", s.Region)
 	params.Set("kp", fmt.Sprint(s.SafeSearch))
+	if s.DateFilter != "" {
+		params.Set("df", s.DateFilter)
+	}
 
 	req, err := http.NewRequest(http.MethodGet, liteEndpoint+"?"+params.Encode(), nil)
 	if err != nil {
