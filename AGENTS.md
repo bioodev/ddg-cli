@@ -7,10 +7,12 @@ Brief operational notes for coding agents working in this repo.
 A Go CLI that scrapes the DuckDuckGo Lite endpoint. Fork of `kr4phy/ddg-cli`,
 maintained at `gitea.bioodev.work/bioodev/ddg-cli`.
 
-Two files carry the logic:
+Four files carry the logic:
 
 - `scraper.go` — HTTP, pagination cursor handling, HTML parsing.
 - `main.go` — flag parsing, output formatting, colour, exit codes.
+- `filter.go` — client-side result filters (`-d`, `-x`, `-g`, `-G`).
+- `date.go` — date presets and ranges (`-df`, `-since`, `-until`).
 
 ## Commands
 

@@ -1,31 +1,19 @@
 # ddg-cli
 
-Get DuckDuckGo search results quickly from your terminal.
+DuckDuckGo from your terminal: one static Go binary, no API key, output that
+pipes.
 
-`ddg-cli` is a lightweight DuckDuckGo CLI client written in Go. It scrapes the DuckDuckGo Lite endpoint and keeps dependencies minimal (standard library plus `golang.org/x/net/html`).
+Search, filter by domain, text or date, and get results as plain text, bare
+URLs, markdown or JSON.
 
-This repository is a **fork** of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli) maintained at `gitea.bioodev.work/bioodev/ddg-cli`. It keeps the upstream design and fixes the parts that got in the way of daily use.
+This is a fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli),
+maintained at `gitea.bioodev.work/bioodev/ddg-cli`. It keeps the upstream
+design and fixes what got in the way of daily use — see
+[Fork differences](#fork-differences).
 
-## What this fork changes
+## Install
 
-- **Pagination actually works.** Upstream declared a `page` parameter and never used it, so `-limit 100` silently returned 10 results. This fork walks real result pages.
-- **HTTP timeout.** Upstream used `http.DefaultClient`, which never times out; a stalled connection could hang the process forever. Now `-timeout` (default 15s).
-- **Lowercase JSON keys.** Upstream serialised exported Go fields, producing `"Index"`/`"Title"`/`"URL"`. Now `index`/`title`/`url`/`description`.
-- **Anti-bot detection.** When DuckDuckGo serves its challenge page, the CLI says so and exits `3`. Upstream printed `No results found.`, which is misleading.
-- **New output modes:** `-u` (URLs only), `-md` (markdown), plus colour on a terminal.
-- **Friendly flags:** `-n`, `-r`, `-p`, `-u`, `-md`, `-no-color`, `-no-dedupe`.
-- **Duplicate filtering** across pages.
-- **Result filters:** `-d`/`-x` for domains and `-g`/`-G` for regex, applied as results arrive.
-- **Date ranges:** `-df` for presets (`d`, `w`, `m`, `y`) or an explicit range, plus `-since`/`-until`.
-- **Flags anywhere.** Filters can follow the query; upstream required them first.
-
-## Requirements
-
-- Go 1.26.2 or later (only to build)
-
-## Installation
-
-### Build from source
+### From source
 
 ```bash
 git clone https://gitea.bioodev.work/bioodev/ddg-cli
@@ -34,165 +22,261 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ddg-cli .
 install -m 755 ddg-cli ~/.local/bin/ddg-cli
 ```
 
-### Install using go
+Requires Go 1.26.2 or later.
 
-Because the module lives on a private Gitea instance, tell Go where to find it:
+### With go install
+
+The module lives on a private Gitea instance, so Go has to be told where to
+find it:
 
 ```bash
 go env -w GOPRIVATE=gitea.bioodev.work
 go install gitea.bioodev.work/bioodev/ddg-cli@latest
 ```
 
-## Usage
+## Quick start
 
 ```bash
-ddg-cli [options] <query>
+$ ddg-cli -n 2 "helm kubernetes"
+
+1.	Helm - The package manager for Kubernetes
+	URL: https://helm.sh/
+	Description: Helm is a tool for managing Kubernetes applications with charts, which are easy to create, version, share, and publish. ...
+
+2.	Quickstart Guide - Helm
+	URL: https://helm.sh/docs/intro/quickstart/
+	Description: Learn how to use Helm, a tool that simplifies the installation and management of Kubernetes applications. ...
 ```
-
-Put the query after the options. Remaining arguments are joined into a single query string.
-
-### Examples
 
 ```bash
-ddg-cli golang
-ddg-cli -n 20 -m golang cli
-ddg-cli -u kubernetes helm | head -5
-ddg-cli -md -r cl-es trámite pase escolar
-ddg-cli -j open source licenses | jq '.[].url'
-ddg-cli -n 50 -p 5 rust async
-ddg-cli -n 10 "rust async" -x github.com,reddit.com
-ddg-cli -u "golang spec" -d go.dev,pkg.go.dev
-ddg-cli -n 20 "python typing" -g 'mypy|typeshed'
-ddg-cli -n 10 "go release" -df y
-ddg-cli -n 10 "golang generics" -since 2022-01-01 -until 2022-12-31
+$ ddg-cli -u "kubernetes helm" | head -3
+https://helm.sh/
+https://helm.sh/docs/intro/install/
+https://github.com/helm/helm
 ```
+
+That is the whole idea: a query in, links out, nothing in between.
+
+## Recipes
+
+| Task | Command |
+| --- | --- |
+| Only PDFs | `ddg-cli -u "golang spec filetype:pdf"` |
+| Only one site | `ddg-cli "site:go.dev generics"` |
+| Drop recurring noise | `ddg-cli -n 10 "rust async" -x github.com,reddit.com` |
+| Only trusted sources | `ddg-cli -u "golang spec" -d go.dev,pkg.go.dev` |
+| Recent only | `ddg-cli -n 10 "go release" -df w` |
+| A specific year | `ddg-cli -n 10 "golang generics" -since 2022-01-01 -until 2022-12-31` |
+| Match a word | `ddg-cli -n 20 "python typing" -g 'mypy\|typeshed'` |
+| Skip tutorials | `ddg-cli -n 20 "python typing" -G 'tutorial\|youtube'` |
+| URLs for a loop | `ddg-cli -u "rust async" > urls.txt` |
+| JSON for `jq` | `ddg-cli -j "open source licenses" \| jq -r '.[].url'` |
+| Regional results | `ddg-cli -r cl-es -m "pase escolar"` |
+| More than ten | `ddg-cli -n 40 -p 5 "zig headless browser"` |
+
+Flags work before or after the query, so both `ddg-cli -u "x y"` and
+`ddg-cli "x y" -u` do the same thing. Remaining arguments are joined into one
+query string.
 
 ## Options
 
+### Search
+
 | Option | Aliases | Description | Default |
 | --- | --- | --- | --- |
-| `-limit` | `-l`, `-n` | Maximum number of results | `10` |
-| `-pages` | `-p` | Maximum pages to fetch (10 results each) | `10` |
+| `-limit` | `-n`, `-l` | Maximum number of results | `10` |
+| `-pages` | `-p` | Maximum pages to walk (10 results each) | `10` |
 | `-region` | `-r`, `-kl` | DuckDuckGo region (`wt-wt`, `us-en`, `cl-es`, …) | `wt-wt` |
 | `-safe-search` | `-kp` | `1` on, `-1` moderate, `-2` off | `-1` |
-| `-timeout` | | HTTP timeout in seconds | `15` |
-| `-minimal-output` | `-m` | Show only title and URL | `false` |
-| `-urls` | `-u` | Print only URLs, one per line | `false` |
-| `-markdown` | `-md` | Print results as a markdown list | `false` |
-| `-json` | `-j` | Print results as JSON | `false` |
-| `-no-color` | | Disable ANSI colours | `false` |
-| `-no-dedupe` | | Keep duplicate URLs | `false` |
-| `-d` | `-only-domain` | Keep only these domains (comma separated) | |
-| `-x` | `-exclude-domain` | Drop these domains (comma separated) | |
-| `-g` | `-grep` | Keep results whose title or description matches this regex | |
-| `-G` | `-exclude-grep` | Drop results whose title or description matches this regex | |
-| `-df` | `-date` | Date restriction: `d`, `w`, `m`, `y` or `YYYY-MM-DD..YYYY-MM-DD` | |
-| `-since` | | Earliest date, `YYYY-MM-DD` | |
-| `-until` | | Latest date, `YYYY-MM-DD` | |
-| `-version` | `-v` | Print version information and exit | `false` |
+| `-timeout` | | HTTP timeout, in seconds | `15` |
 
-Run `ddg-cli -h` for the built-in help.
+### Output
+
+| Option | Aliases | Description |
+| --- | --- | --- |
+| `-minimal-output` | `-m` | Title and URL only |
+| `-urls` | `-u` | Bare URLs, one per line |
+| `-markdown` | `-md` | Markdown list |
+| `-json` | `-j` | JSON, lowercase keys |
+| `-no-color` | | Disable ANSI colour |
+
+### Filters
+
+| Option | Aliases | Description |
+| --- | --- | --- |
+| `-d` | `-only-domain` | Keep only these domains |
+| `-x` | `-exclude-domain` | Drop these domains |
+| `-g` | `-grep` | Keep results whose title or description matches a regex |
+| `-G` | `-exclude-grep` | Drop results whose title or description matches a regex |
+| `-df` | `-date` | `d`, `w`, `m`, `y`, or `YYYY-MM-DD..YYYY-MM-DD` |
+| `-since` | | Earliest date, `YYYY-MM-DD` |
+| `-until` | | Latest date, `YYYY-MM-DD` |
+| `-no-dedupe` | | Keep duplicate URLs |
+
+`ddg-cli -h` prints the same list with defaults.
 
 ## Output formats
 
-Default output, colourised only when stdout is a terminal:
+The default shape, colourised only when stdout is a terminal:
 
 ```
 1.	Helm
 	URL: https://helm.sh/
-	Description: The package manager for Kubernetes ...
+	Description: Helm is a tool for managing Kubernetes applications ...
 ```
 
 - `-m` drops the description.
-- `-u` prints bare URLs, one per line, for pipelines.
-- `-md` prints a markdown list.
+- `-u` prints one bare URL per line, for pipelines.
+- `-md` prints a numbered markdown list.
 - `-j` prints JSON with lowercase keys: `index`, `title`, `url`, `description`.
 
-Colour is disabled automatically when output is piped or redirected, and whenever `NO_COLOR` is set.
+Colour turns itself off when output is piped or redirected, and whenever
+`NO_COLOR` is set.
 
-## Filtering results
+## Filtering
 
-There are two different things, and they compose.
+There are two different things here, and they compose.
 
-**Query operators** narrow the search server-side. DuckDuckGo understands them, so nothing needs to be done here:
+### Query operators (server-side)
+
+DuckDuckGo understands these itself, so they cost nothing locally:
 
 ```bash
-ddg-cli -u "site:go.dev generics"                 # only one site
-ddg-cli -u "rust async -site:github.com"          # exclude a site
-ddg-cli -u "golang spec filetype:pdf"             # only PDFs
-ddg-cli -u '"garbage collector" go'               # exact phrase
+ddg-cli "site:go.dev generics"            # only one site
+ddg-cli "rust async -site:github.com"     # exclude a site
+ddg-cli "golang spec filetype:pdf"        # only PDFs
+ddg-cli '"garbage collector" go'          # exact phrase
 ```
 
-`site:`, `-site:` and `filetype:` are reliable. `intitle:` is accepted but the Lite endpoint treats it as a hint rather than a restriction.
+`site:`, `-site:` and `filetype:` are reliable. `intitle:` is accepted, but the
+Lite endpoint treats it as a hint rather than a restriction.
 
-**Result filters** run on this side, after DuckDuckGo answers. Use them when a few domains are recurring noise for a whole topic and rewriting every query gets tiring:
+### Result filters (client-side)
+
+These drop hits DuckDuckGo already returned. Use them when a few domains are
+recurring noise across a whole topic and rewriting every query gets tiring:
 
 ```bash
 ddg-cli -n 10 "rust async" -x github.com,reddit.com   # drop domains
-ddg-cli -u "golang spec" -d go.dev,pkg.go.dev         # keep only those domains
-ddg-cli -n 20 "python typing" -g 'mypy|typeshed'      # keep matching titles/descriptions
-ddg-cli -n 20 "python typing" -G 'tutorial|youtube'   # drop matching titles/descriptions
+ddg-cli -u "golang spec" -d go.dev,pkg.go.dev         # keep only those
+ddg-cli -n 20 "python typing" -g 'mypy|typeshed'      # keep matching text
+ddg-cli -n 20 "python typing" -G 'tutorial|youtube'   # drop matching text
 ```
 
-Behaviour worth knowing:
+Worth knowing:
 
-- `-limit` counts **matching** results, not raw ones. If a page is rejected entirely, the search keeps walking pages until the limit is met or the pages run out. A heavily filtered query is therefore slower: each extra page costs about 0.7s.
-- A bare domain also matches its subdomains: `-d go.dev` keeps `go.dev` and `blog.go.dev`. `pkg.go.dev` is a different registrable domain and is **not** matched.
-- `-d` and `-x` accept what you paste from a browser: `https://www.example.com/path` becomes `example.com`.
-- `-g` and `-G` are case-insensitive. They match the title and the description; the URL is not searched. Use `-x` when you want to filter by domain.
-- Filters run before the count, and query operators are unaffected by them.
+- `-limit` counts **matching** results, not raw ones. If a whole page is
+  rejected, the search keeps walking until the limit is met or the pages run
+  out. A heavily filtered query is slower: each extra page costs about 0.7s.
+- A bare domain matches its subdomains: `-d go.dev` keeps `go.dev` and
+  `blog.go.dev`. `pkg.go.dev` is a different registrable domain and is **not**
+  matched.
+- `-d` and `-x` take a comma separated list (quote it if you prefer spaces).
+  They accept what you paste from a browser: `https://www.example.com/path`
+  becomes `example.com`.
+- `-g` and `-G` are case-insensitive and match the title and description. The
+  URL is not searched; use `-x` to filter by domain.
 
-## Filtering by date
+### Date ranges
 
-Date restriction is a **query restriction**, not a result filter: it goes to DuckDuckGo as the `df` parameter. That matters because DuckDuckGo's results carry no publication date, so there is nothing on this side to compare against.
+Date restriction is a **query restriction**, not a result filter. It goes to
+DuckDuckGo as the `df` parameter, because results carry no publication date and
+there is nothing locally to compare against.
 
 ```bash
-ddg-cli -n 10 "go release" -df y                    # past year
-ddg-cli -n 10 "go release" -df m                    # past month
-ddg-cli -n 10 "go release" -df w                    # past week
-ddg-cli -n 10 "go release" -df d                    # past day
-ddg-cli -n 10 "golang generics" -df 2022-01-01..2022-12-31
-ddg-cli -n 10 "golang generics" -since 2022-01-01 -until 2022-12-31
+ddg-cli "go release" -df d                             # past day
+ddg-cli "go release" -df w                             # past week
+ddg-cli "go release" -df m                             # past month
+ddg-cli "go release" -df y                             # past year
+ddg-cli "golang generics" -df 2022-01-01..2022-12-31   # explicit range
+ddg-cli "golang generics" -since 2022-01-01 -until 2022-12-31
 ```
 
-Rules and limits worth knowing:
-
-- `-df` and `-since`/`-until` are mutually exclusive; mixing them is an error rather than a guess.
-- `-since` alone means "from that date until today". `-until` alone means "from 1990-01-01 until that date".
-- The spelled-out presets also work: `today`, `week`, `month`, `year`.
-- The restriction survives pagination: DuckDuckGo echoes `df` inside its own `next_form` cursor, so later pages stay inside the window.
-- There is **no sort-by-date** option. The Lite endpoint exposes no sort parameter, so results arrive in DuckDuckGo's relevance order, not chronological order.
-- DDG decides what counts as in-range from its own indexing. A hit can occasionally sit slightly outside the window; that is the engine's behaviour, not a bug here.
-- For anything finer than a day, or relative windows like "the last three weeks", there is no DuckDuckGo equivalent, so the CLI rejects the input instead of rounding it silently.
+- `-df` and `-since`/`-until` are mutually exclusive; mixing them is an error
+  rather than a guess.
+- `-since` alone runs to today. `-until` alone starts at `1990-01-01`.
+- Spelled-out presets also work: `today`, `week`, `month`, `year`.
+- The restriction survives pagination: DuckDuckGo echoes `df` in its own
+  `next_form` cursor, so later pages stay inside the window.
 
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Success (including "no results") |
+| `0` | Success, including "no results" |
 | `1` | Request or parse error |
 | `2` | Usage error |
-| `3` | DuckDuckGo returned its anti-bot challenge |
+| `3` | DuckDuckGo answered with its anti-bot challenge |
+
+Code `3` is worth handling in scripts: it means "wait and retry", not "nothing
+matched".
+
+## Limits
+
+Worth being straight about what this is:
+
+- **It scrapes, it is not an API.** DuckDuckGo can change the markup or the
+  pagination cursor without notice. When that happens the tool breaks until the
+  selectors are updated; `ddg-specs/` documents what the scraper relies on.
+- **There is no sort-by-date.** The Lite endpoint exposes no sort parameter, so
+  results arrive in DuckDuckGo's relevance order, not chronological order.
+- **Date windows are engine-defined.** DDG decides what falls in range from its
+  own index, so a hit can occasionally sit slightly outside the window. Windows
+  finer than a day, or relative ones like "the last three weeks", have no
+  DuckDuckGo equivalent and are rejected rather than rounded.
+- **Rapid queries get challenged.** Many queries in a row can trip the anti-bot
+  page, which exits `3`. Wait a minute; also lower `-pages`.
+- **Results can differ from the website.** The Lite endpoint is a stripped-down
+  interface and does not return exactly what `duckduckgo.com` shows.
+- **Not affiliated with DuckDuckGo.** This is an independent client.
 
 ## How pagination works
 
-The obvious approach — appending `&s=10` to the Lite URL — does not work. DuckDuckGo accepts the parameter and returns the same first page every time. The same is true of `html.duckduckgo.com`, and the `/d.js` endpoint answers with a JavaScript challenge.
+The obvious approach — appending `&s=10` to the Lite URL — does not work.
+DuckDuckGo accepts the parameter and returns the same first page every time.
+The same is true of `html.duckduckgo.com`, and the `/d.js` endpoint answers with
+a JavaScript challenge.
 
-Real pagination goes through the page's own `next_form`: a `POST /lite/` carrying the hidden fields (`q`, `s`, `dc`, `vqd`, `nextParams`, …). This fork parses that form, submits it, and follows the cursor, pausing between pages. If a page yields nothing new, it stops rather than looping.
+Real pagination goes through the page's own `next_form`: a `POST /lite/`
+carrying its hidden fields (`q`, `s`, `dc`, `vqd`, `nextParams`, …). This fork
+parses that form, submits it, and follows the cursor, pausing between pages. If
+a page yields nothing new, it stops rather than looping.
 
-That cursor is undocumented and DuckDuckGo can change it without notice. If pagination breaks, `-limit` above 10 degrades to a single page rather than returning wrong data.
+If DuckDuckGo breaks the cursor, `-limit` above 10 degrades to a single page
+rather than returning wrong data.
 
-## Notes
+## Fork differences
 
-- If you get no results, try visiting [lite.duckduckgo.com/lite](https://lite.duckduckgo.com/lite) in a browser. A captcha may be the cause; this tool cannot solve captchas.
-- Only the standard library and `golang.org/x/net/html` are used.
+| Area | Upstream | This fork |
+| --- | --- | --- |
+| Pagination | `-limit` above 10 silently returned 10 | walks real result pages |
+| HTTP | no timeout at all | `-timeout`, 15s default |
+| JSON keys | `Index`, `Title`, `URL` | `index`, `title`, `url` |
+| Challenge page | reported as `No results found.` | clear error, exit `3` |
+| Output | text, minimal, JSON | plus bare URLs, markdown, colour |
+| Filters | none | domain, regex and date |
+| Flag position | before the query only | anywhere |
+
+## Development
+
+```bash
+go build -trimpath -ldflags "-s -w" -o ddg-cli .
+go vet ./...
+gofmt -l .
+go run . -n 5 "some query"
+```
+
+See `AGENTS.md` for the rules that keep the scraper honest, and `docs/` for the
+decisions behind the fork.
 
 ## License
 
-Apache License 2.0. See `LICENSE` for details.
+Apache License 2.0. See `LICENSE`.
 
-Upstream was GPL-3.0 until 2026-06-03, when the author relicensed it to Apache-2.0. This fork follows the current upstream licence.
+Upstream was GPL-3.0 up to v0.2.3 and was relicensed to Apache-2.0 on
+2026-06-03. This fork follows the current upstream licence.
 
 ## Acknowledgements
 
-Based on [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). The `ddg-specs/` directory with the endpoint research comes from upstream.
+Based on [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). The `ddg-specs/`
+directory of endpoint research comes from upstream.
