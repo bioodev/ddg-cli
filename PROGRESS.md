@@ -1,4 +1,4 @@
-# Progreso — 2026-11-15
+# Progreso — 2026-12-31
 
 ## Objetivo
 
@@ -8,7 +8,7 @@ terminal como desde agentes, sin API key y sin abrir navegador.
 ## Hecho
 
 Fork de `kr4phy/ddg-cli` en `github.com/bioodev/ddg-cli` (público desde el 2026-12-31), con la
-historia de upstream completa. Cinco releases propias:
+historia de upstream completa. Releases propias (detalle en `CHANGELOG.md`):
 
 - **v0.3.0** — paginación real (POST del `next_form` con cursor `vqd`), timeout
   HTTP configurable, detección del challenge anti-bot con exit `3`, claves JSON
@@ -16,6 +16,9 @@ historia de upstream completa. Cinco releases propias:
 - **v0.4.0** — filtros de resultado: `-d`, `-x`, `-g`, `-G`, aplicados antes del
   conteo para que `-limit` cuente coincidencias.
 - **v0.5.0** — filtro por fecha: `-df`, `-since`, `-until`.
+- **v0.6.0** — 114 pruebas sin red (fixtures en `testdata/`), CI y OSV-Scanner en
+  GitHub Actions, release con `SHA256SUMS` y notas desde `CHANGELOG.md`,
+  `golang.org/x/net` v0.62.0, correcciones de `--` y `WWW.` en filtros.
 - Skill de agente en `skills/ddg-cli/`, enlazada en `~/.config/opencode/skills/ddg-cli`.
 
 Binario instalado en `~/.local/bin/ddg-cli`.
@@ -25,7 +28,7 @@ Binario instalado en `~/.local/bin/ddg-cli`.
 ```bash
 go vet ./...        # OK
 gofmt -l .          # sin archivos por formatear
-go test ./...       # sin archivos de test (ver Pendiente)
+go test -race ./... # 114 pruebas, cobertura ~93 %
 gitleaks detect     # 0 hallazgos en historial y en árbol
 ```
 
@@ -35,8 +38,8 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Pendiente
 
-1. **Tests.** No hay ninguno. Candidatos puros, sin red: `parseDomainList`,
-   `buildDateFilter` y `Filter.Match`.
+1. **Publicar v0.6.0**: push, tag `v0.6.0` y comprobar que el workflow de release
+   genera los 6 binarios, `SHA256SUMS` y las notas (los tags v0.3.0–v0.5.0 no generaron release).
 2. **PR upstream** de los dos bugs reales (falta de timeout y paginación muerta).
    El repo de upstream está dormido desde 2026-06-03.
 3. **MCP opcional** (`ddg-cli mcp`, JSON-RPC por stdio) solo si se quiere usar
@@ -67,9 +70,8 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Siguiente acción
 
-Escribir `filter_test.go` con casos de `parseDomainList` (incluye URL pegada y
-`www.`) y de `Filter.Match` (subdominios, `pkg.go.dev` que no debe casar con
-`go.dev`, regex insensible a mayúsculas).
+Publicar v0.6.0 (ver Pendiente 1) y verificar la release descargando un binario con
+`sha256sum -c SHA256SUMS`.
 
 ## Ideas (pendiente)
 
@@ -79,8 +81,5 @@ Escribir `filter_test.go` con casos de `parseDomainList` (incluye URL pegada y
   la IA), envuelva los resultados en delimitadores explícitos de «contenido externo no confiable» y
   agregue un campo `flags` por resultado en la salida JSON. Sin bloquear resultados por defecto:
   señalar, no censurar. Documentar sus límites (es heurístico, no una garantía).
-- **Pruebas y CI**: hoy no hay `*_test.go`. Parser con páginas guardadas (fixtures, sin red),
-  filtros, formatos de salida y paginación; workflow con `go test`, `go vet`, `gofmt` y OSV.
-- **Releases con binarios**: el workflow `release.yml` ya compila 6 plataformas al crear un tag `v*`;
-  en el fork de GitHub hay que activar Actions y publicar una release (los tags v0.3.0–v0.5.0 no la
-  generaron).
+- **Fixtures reales de challenge y de «sin resultados»**: hoy son páginas mínimas escritas a mano
+  (`testdata/README.md`); sustituirlas si se logra capturar las reales.

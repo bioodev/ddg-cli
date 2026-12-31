@@ -1,0 +1,61 @@
+# Changelog
+
+All notable changes to this fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [v0.6.0] - 2026-12-31
+
+### Added
+- Test suite (`go test ./...`, no network): parser, pagination cursor, anti-bot
+  detection, domain/regex/date filters, output formats, flag parsing and exit
+  codes, run against fixtures in `testdata/`.
+- GitHub Actions: `ci.yml` (vet, gofmt, tests with `-race`, build) and
+  `osv-scanner.yml` (dependency scan).
+- Release workflow publishes `SHA256SUMS`, embeds the version in the binary and
+  uses the matching `CHANGELOG.md` entry as release notes.
+
+### Changed
+- README: install from GitHub Releases (with checksum verification), badges and a
+  Testing section.
+- `golang.org/x/net` v0.47.0 -> v0.62.0 (fixes six OSV advisories).
+- Internal refactor so the code is testable: `parsePage`, `run` and output writers
+  that take an `io.Writer`; no visible behaviour change.
+
+### Fixed
+- Query tokens that look like flags and come first (`ddg-cli -site:go.dev generics`)
+  no longer make the flag parser fail; `--` is now honoured.
+- `-d`/`-x` normalise `WWW.` in upper case.
+- Docs: `-d go.dev` also keeps `pkg.go.dev` (it is a subdomain); the README claimed
+  the opposite.
+
+## [v0.5.0] - 2026-11-15
+
+### Added
+- Date filtering: `-df` (`d`, `w`, `m`, `y` or `YYYY-MM-DD..YYYY-MM-DD`), `-since`
+  and `-until`, sent to DuckDuckGo as `df` so pagination keeps the window.
+- Agent skill in `skills/ddg-cli/`.
+
+## [v0.4.0] - 2026-11-15
+
+### Added
+- Result filters `-d`/`-x` (domains) and `-g`/`-G` (case-insensitive regex over
+  title and description), applied before the count so `-limit` counts matches.
+
+## [v0.3.0] - 2026-11-15
+
+### Added
+- Real pagination: POST of the page's `next_form` (cursor with `vqd`) instead of
+  the ignored `s` parameter.
+- Configurable HTTP timeout (`-timeout`, 15 s default).
+- Anti-bot challenge detection with its own error and exit code `3`, instead of
+  printing "No results found."
+- Output modes `-u` (bare URLs) and `-md` (markdown), colour on TTYs, `NO_COLOR`.
+- Flags accepted before or after the query.
+
+### Changed
+- JSON keys are lowercase (`index`, `title`, `url`, `description`).
+
+[v0.6.0]: https://github.com/bioodev/ddg-cli/releases/tag/v0.6.0
+[v0.5.0]: https://github.com/bioodev/ddg-cli/releases/tag/v0.5.0
+[v0.4.0]: https://github.com/bioodev/ddg-cli/releases/tag/v0.4.0
+[v0.3.0]: https://github.com/bioodev/ddg-cli/releases/tag/v0.3.0

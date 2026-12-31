@@ -25,6 +25,8 @@ the dead ends already tried — so you do not repeat work that failed.
 ```bash
 go build -trimpath -ldflags "-s -w" -o ddg-cli .   # build
 go vet ./...                                        # static checks
+gofmt -l .                                          # must print nothing
+go test -race ./...                                 # tests, no network
 go run . -n 5 "consulta"                            # run without building
 ```
 
@@ -49,6 +51,13 @@ go run . -n 5 "consulta"                            # run without building
 - Date restriction is the `df` parameter on the first request. Do not try to
   filter by date on this side: DuckDuckGo returns no publication dates. The
   cursor echoed in `next_form` already carries `df`, so pagination keeps it.
+
+## Tests
+
+Tests never touch the network: they read the pages in `testdata/` and fake the
+endpoint with `httptest` (`Searcher.Endpoint`). `run` is `main` without
+`os.Exit`. Update a fixture only from a real response, and record where it came
+from in `testdata/README.md`.
 
 ## Docs
 
