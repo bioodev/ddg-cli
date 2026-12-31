@@ -5,7 +5,7 @@ Brief operational notes for coding agents working in this repo.
 ## What this is
 
 A Go CLI that scrapes the DuckDuckGo Lite endpoint. Fork of `kr4phy/ddg-cli`,
-maintained at `gitea.bioodev.work/bioodev/ddg-cli`.
+maintained at `github.com/bioodev/ddg-cli`.
 
 Four files carry the logic:
 

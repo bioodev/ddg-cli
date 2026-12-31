@@ -26,7 +26,7 @@ as unimplemented.
 
 ## Decision
 
-Fork upstream into `gitea.bioodev.work/bioodev/ddg-cli`, private, preserving
+Fork upstream into a private repository, preserving
 full commit history, and fix the defects plus the pipeline ergonomics.
 
 Pagination is implemented by parsing the page's `next_form` and posting its
@@ -46,8 +46,12 @@ usable.
 - The fork must keep the upstream licence. Upstream was GPL-3.0 up to
   v0.2.3 and was relicensed to Apache-2.0 on 2026-06-03; this fork follows the
   current Apache-2.0.
-- The module path changes to the Gitea location, so `go install` needs
-  `GOPRIVATE=gitea.bioodev.work`.
+- The module path changed to the private repository location at first.
+
+**Update 2026-12-31:** the fork is now public at
+[github.com/bioodev/ddg-cli](https://github.com/bioodev/ddg-cli) (a GitHub fork of
+kr4phy/ddg-cli) and the module path is `github.com/bioodev/ddg-cli`, so
+`go install github.com/bioodev/ddg-cli@latest` works without `GOPRIVATE`.
 
 ## Alternatives
 

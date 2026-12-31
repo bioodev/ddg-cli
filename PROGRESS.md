@@ -7,7 +7,7 @@ terminal como desde agentes, sin API key y sin abrir navegador.
 
 ## Hecho
 
-Fork de `kr4phy/ddg-cli` en `gitea.bioodev.work/bioodev/ddg-cli`, privado, con la
+Fork de `kr4phy/ddg-cli` en `github.com/bioodev/ddg-cli` (público desde el 2026-12-31), con la
 historia de upstream completa. Cinco releases propias:
 
 - **v0.3.0** — paginación real (POST del `next_form` con cursor `vqd`), timeout

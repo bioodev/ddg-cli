@@ -7,7 +7,7 @@ Search, filter by domain, text or date, and get results as plain text, bare
 URLs, markdown or JSON.
 
 This is a fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli),
-maintained at `gitea.bioodev.work/bioodev/ddg-cli`. It keeps the upstream
+maintained at [github.com/bioodev/ddg-cli](https://github.com/bioodev/ddg-cli). It keeps the upstream
 design and fixes what got in the way of daily use — see
 [Fork differences](#fork-differences).
 
@@ -16,7 +16,7 @@ design and fixes what got in the way of daily use — see
 ### From source
 
 ```bash
-git clone https://gitea.bioodev.work/bioodev/ddg-cli
+git clone https://github.com/bioodev/ddg-cli
 cd ddg-cli
 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ddg-cli .
 install -m 755 ddg-cli ~/.local/bin/ddg-cli
@@ -26,12 +26,8 @@ Requires Go 1.26.2 or later.
 
 ### With go install
 
-The module lives on a private Gitea instance, so Go has to be told where to
-find it:
-
 ```bash
-go env -w GOPRIVATE=gitea.bioodev.work
-go install gitea.bioodev.work/bioodev/ddg-cli@latest
+go install github.com/bioodev/ddg-cli@latest
 ```
 
 ## As an agent skill
