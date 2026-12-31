@@ -1,0 +1,67 @@
+trama 1
+id: ddg-cli-arquitectura
+tipo: arquitectura
+titulo: ddg-cli
+subtitulo: Un binario en Go que busca en DuckDuckGo Lite y devuelve resultados que se pueden encadenar
+fuente: README de ddg-cli
+icono: console
+autor: bioodev
+fecha: dic 2026
+
+insignia: Go | console
+insignia: sin API key | package-variant-closed
+insignia: licencia Apache-2.0 | license
+
+zona clientes : QUIÉN LO USA
+  icono: account-group
+  color: 1
+zona motor : DDG-CLI · un solo binario
+  icono: package-variant-closed
+  color: 2
+  borde: punteado
+zona externo : DUCKDUCKGO Y SALIDA
+  icono: monitor
+  color: 3
+
+nodo persona [clientes] 🧑 Persona
+  detalle: en la terminal
+  icono: account
+nodo agente [clientes] 🤖 Agente de IA
+  detalle: vía skill, salida JSON
+  icono: robot-outline
+nodo flags [motor] 🚩 Flags
+  detalle: main.go, en cualquier posición
+  icono: console
+nodo buscador [motor] 🔎 Buscador
+  detalle: scraper.go, paginación por next_form y vqd
+  icono: api
+  columna: 2
+nodo filtros [motor] 🧹 Filtros
+  detalle: filter.go y date.go, dominio, regex, fecha
+  icono: text-box-outline
+  columna: 2
+nodo salida [externo] 🖥️ Formato y salida
+  detalle: main.go, texto, URLs, markdown, JSON a stdout
+  icono: monitor
+nodo lite [externo] 🦆 DuckDuckGo Lite
+  detalle: GET inicial y POST por página
+  icono: api
+
+persona -> flags
+  ruta: 1
+agente -> flags
+  ruta: 2
+flags -> buscador
+flags -> filtros
+filtros -> salida
+buscador -> lite
+  ruta: 3
+
+leyenda: 1 | desde una terminal
+leyenda: 2 | desde un agente
+leyenda: 3 | consulta a DuckDuckGo
+cifra: 114 | casos de prueba | tools
+cifra: 6 | plataformas | monitor
+limite: Hace scraping, DuckDuckGo puede cambiar el HTML | book-open-variant
+limite: Sin orden por fecha, solo ventanas | monitor
+limite: Muchas consultas seguidas activan el challenge | database
