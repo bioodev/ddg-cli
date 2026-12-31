@@ -297,6 +297,9 @@ rather than returning wrong data.
 | Output | text, minimal, JSON | plus bare URLs, markdown, colour |
 | Filters | none | domain, regex and date |
 | Flag position | before the query only | anywhere |
+| Tests and CI | none | 114 offline test cases (93 % coverage), CI with `go vet`, `gofmt`, race detector and OSV scan |
+| Releases | stopped at v0.2.3 | 6 platforms per tag, with `SHA256SUMS` and notes from the changelog |
+| Agent use | none | ships an agent skill (`skills/ddg-cli/SKILL.md`) |
 
 ## Development
 
@@ -330,6 +333,11 @@ Apache License 2.0. See `LICENSE`.
 
 Upstream was GPL-3.0 up to v0.2.3 and was relicensed to Apache-2.0 on
 2026-06-03. This fork follows the current upstream licence.
+
+## Authorship
+
+Fork maintained by Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)), built with AI
+agents. Original project by [kr4phy](https://github.com/kr4phy).
 
 ## Acknowledgements
 
