@@ -1,5 +1,10 @@
 # ddg-cli
 
+[![CI](https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Go](https://img.shields.io/github/go-mod/go-version/bioodev/ddg-cli)](go.mod)
+[![Release](https://img.shields.io/github/v/release/bioodev/ddg-cli)](https://github.com/bioodev/ddg-cli/releases)
+
 DuckDuckGo from your terminal: one static Go binary, no API key, output that
 pipes.
 
@@ -13,6 +18,38 @@ design and fixes what got in the way of daily use — see
 
 ## Install
 
+### Download a binary (recommended)
+
+Prebuilt binaries for Linux, macOS and Windows (amd64 and arm64) are published
+on [GitHub Releases](https://github.com/bioodev/ddg-cli/releases). Each release
+includes a `SHA256SUMS` file.
+
+```bash
+VERSION=v0.6.0            # see the releases page for the latest
+PLATFORM=linux-amd64      # linux|darwin|windows - amd64|arm64
+BASE=https://github.com/bioodev/ddg-cli/releases/download/$VERSION
+
+curl -fsSLO "$BASE/ddg-cli-$VERSION-$PLATFORM.tar.gz"
+curl -fsSLO "$BASE/SHA256SUMS"
+
+# verify only the file you downloaded
+sha256sum -c SHA256SUMS --ignore-missing
+
+tar -xzf "ddg-cli-$VERSION-$PLATFORM.tar.gz"
+install -m 755 "ddg-cli-$VERSION-$PLATFORM/ddg-cli" ~/.local/bin/ddg-cli
+ddg-cli -version
+```
+
+On macOS use `shasum -a 256 -c SHA256SUMS --ignore-missing`. On Windows download
+the `.zip` for `windows-amd64` or `windows-arm64` and unzip it; it contains
+`ddg-cli.exe`.
+
+### With go install
+
+```bash
+go install github.com/bioodev/ddg-cli@latest
+```
+
 ### From source
 
 ```bash
@@ -23,12 +60,6 @@ install -m 755 ddg-cli ~/.local/bin/ddg-cli
 ```
 
 Requires Go 1.26.2 or later.
-
-### With go install
-
-```bash
-go install github.com/bioodev/ddg-cli@latest
-```
 
 ## As an agent skill
 
@@ -272,9 +303,23 @@ rather than returning wrong data.
 ```bash
 go build -trimpath -ldflags "-s -w" -o ddg-cli .
 go vet ./...
-gofmt -l .
+gofmt -l .            # must print nothing
 go run . -n 5 "some query"
 ```
+
+### Testing
+
+```bash
+go test ./...          # no network needed
+go test -race ./...
+```
+
+The tests cover the HTML parser, pagination cursor, anti-bot detection (exit
+code `3`), the domain, regex and date filters, every output format and flag
+parsing in any position. They run against saved DuckDuckGo Lite pages in
+`testdata/` and a local fake server, so they never hit DuckDuckGo. CI runs them
+together with `go vet`, `gofmt` and an OSV dependency scan on every push and pull
+request. See [`CHANGELOG.md`](CHANGELOG.md) for release notes.
 
 See `AGENTS.md` for the rules that keep the scraper honest, and `docs/` for the
 decisions behind the fork.
