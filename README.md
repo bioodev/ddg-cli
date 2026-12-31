@@ -1,38 +1,58 @@
 # ddg-cli
 
+DuckDuckGo desde la terminal: un binario estático en Go, sin API key y con salida que encaja en un pipe. Busca, filtra por dominio, texto o fecha, y devuelve texto, URLs sueltas, markdown o JSON. Sirve a quien trabaja en shell y a los agentes de IA que necesitan encontrar URLs.
+
 [![CI](https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Licencia: Apache-2.0](https://img.shields.io/badge/licencia-Apache--2.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/github/go-mod/go-version/bioodev/ddg-cli)](go.mod)
 [![Release](https://img.shields.io/github/v/release/bioodev/ddg-cli)](https://github.com/bioodev/ddg-cli/releases)
 
-DuckDuckGo from your terminal: one static Go binary, no API key, output that
-pipes.
+**Descargas:** [GitHub Releases](https://github.com/bioodev/ddg-cli/releases)
 
-Search, filter by domain, text or date, and get results as plain text, bare
-URLs, markdown or JSON.
+Es un fork de [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). Conserva su diseño y corrige lo que estorbaba en el uso diario; ver [Diferencias del fork](#diferencias-del-fork).
 
-This is a fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli),
-maintained at [github.com/bioodev/ddg-cli](https://github.com/bioodev/ddg-cli). It keeps the upstream
-design and fixes what got in the way of daily use — see
-[Fork differences](#fork-differences).
+## Qué hace
 
-## Install
+- Busca en DuckDuckGo Lite y camina varias páginas hasta cumplir `-limit`.
+- Filtra por dominio (`-d`, `-x`), por regex sobre título y descripción (`-g`, `-G`) y por fecha (`-df`, `-since`, `-until`).
+- Formatos: texto, mínimo (`-m`), URLs (`-u`), markdown (`-md`) y JSON (`-j`).
+- Falla con claridad cuando DuckDuckGo responde con su challenge anti-bot (exit `3`).
+- Los flags funcionan antes o después de la consulta.
 
-### Download a binary (recommended)
+## Arquitectura
 
-Prebuilt binaries for Linux, macOS and Windows (amd64 and arm64) are published
-on [GitHub Releases](https://github.com/bioodev/ddg-cli/releases). Each release
-includes a `SHA256SUMS` file.
+![Arquitectura de ddg-cli](docs/img/arquitectura.svg)
+
+El diagrama se genera con [Trama](https://github.com/bioodev/trama) desde [docs/arquitectura.trama](docs/arquitectura.trama). Más detalle en [docs/architecture.md](docs/architecture.md).
+
+## Cómo funciona una búsqueda
+
+![Flujo de una búsqueda](docs/img/flujo-busqueda.svg)
+
+El diagrama se genera con [Trama](https://github.com/bioodev/trama) desde [docs/flujo-busqueda.trama](docs/flujo-busqueda.trama).
+
+La primera página es un `GET` a Lite. Las siguientes son un `POST` con los campos ocultos del `next_form` (ver [Cómo funciona la paginación](#cómo-funciona-la-paginación)).
+
+## Requisitos
+
+- Para usar un binario publicado: nada más.
+- Para compilar: Go 1.26.2 o superior.
+
+## Instalación
+
+### Descargar un binario (recomendado)
+
+Los binarios para Linux, macOS y Windows (amd64 y arm64) se publican en [GitHub Releases](https://github.com/bioodev/ddg-cli/releases). Cada release incluye un archivo `SHA256SUMS`.
 
 ```bash
-VERSION=v0.6.0            # see the releases page for the latest
+VERSION=v0.6.0            # la última está en la página de releases
 PLATFORM=linux-amd64      # linux|darwin|windows - amd64|arm64
 BASE=https://github.com/bioodev/ddg-cli/releases/download/$VERSION
 
 curl -fsSLO "$BASE/ddg-cli-$VERSION-$PLATFORM.tar.gz"
 curl -fsSLO "$BASE/SHA256SUMS"
 
-# verify only the file you downloaded
+# verifica solo el archivo descargado
 sha256sum -c SHA256SUMS --ignore-missing
 
 tar -xzf "ddg-cli-$VERSION-$PLATFORM.tar.gz"
@@ -40,17 +60,15 @@ install -m 755 "ddg-cli-$VERSION-$PLATFORM/ddg-cli" ~/.local/bin/ddg-cli
 ddg-cli -version
 ```
 
-On macOS use `shasum -a 256 -c SHA256SUMS --ignore-missing`. On Windows download
-the `.zip` for `windows-amd64` or `windows-arm64` and unzip it; it contains
-`ddg-cli.exe`.
+En macOS usa `shasum -a 256 -c SHA256SUMS --ignore-missing`. En Windows descarga el `.zip` de `windows-amd64` o `windows-arm64` y descomprímelo; contiene `ddg-cli.exe`.
 
-### With go install
+### Con go install
 
 ```bash
 go install github.com/bioodev/ddg-cli@latest
 ```
 
-### From source
+### Desde el código
 
 ```bash
 git clone https://github.com/bioodev/ddg-cli
@@ -59,23 +77,21 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ddg-cli .
 install -m 755 ddg-cli ~/.local/bin/ddg-cli
 ```
 
-Requires Go 1.26.2 or later.
+## Como skill para agentes
 
-## As an agent skill
-
-The repo ships a skill for coding agents at `skills/ddg-cli/SKILL.md`. Link it
-into your agent's skills directory so it is discovered:
+El repositorio incluye una skill para agentes de código en [skills/ddg-cli/SKILL.md](skills/ddg-cli/SKILL.md). Enlázala en el directorio de skills de tu agente para que la descubra:
 
 ```bash
 ln -sfn "$PWD/skills/ddg-cli" ~/.config/opencode/skills/ddg-cli
 ```
 
-The skill teaches when to reach for this tool (finding URLs) and when not to
-(reading a page, library docs, a repo), plus the traps that waste time:
-quoting regexes that contain `|`, `exit 3` meaning "rate limited, wait", and
-`-limit` counting matches rather than raw results.
+La skill explica cuándo usar la herramienta (encontrar URLs) y cuándo no (leer una página, documentación de librerías, un repositorio), y las trampas que hacen perder tiempo: entrecomillar regex con `|`, que `exit 3` significa «espera» y que `-limit` cuenta coincidencias y no resultados crudos. Indica también tratar títulos y descripciones como contenido externo no confiable.
 
-## Quick start
+![Flujo de uso por un agente](docs/img/flujo-agente.svg)
+
+El diagrama se genera con [Trama](https://github.com/bioodev/trama) desde [docs/flujo-agente.trama](docs/flujo-agente.trama).
+
+## Uso rápido
 
 ```bash
 $ ddg-cli -n 2 "helm kubernetes"
@@ -96,69 +112,67 @@ https://helm.sh/docs/intro/install/
 https://github.com/helm/helm
 ```
 
-That is the whole idea: a query in, links out, nothing in between.
+La idea completa: una consulta entra, salen enlaces, sin nada en medio.
 
-## Recipes
+## Recetas
 
-| Task | Command |
+| Tarea | Comando |
 | --- | --- |
-| Only PDFs | `ddg-cli -u "golang spec filetype:pdf"` |
-| Only one site | `ddg-cli "site:go.dev generics"` |
-| Drop recurring noise | `ddg-cli -n 10 "rust async" -x github.com,reddit.com` |
-| Only trusted sources | `ddg-cli -u "golang spec" -d go.dev,pkg.go.dev` |
-| Recent only | `ddg-cli -n 10 "go release" -df w` |
-| A specific year | `ddg-cli -n 10 "golang generics" -since 2022-01-01 -until 2022-12-31` |
-| Match a word | `ddg-cli -n 20 "python typing" -g 'mypy\|typeshed'` |
-| Skip tutorials | `ddg-cli -n 20 "python typing" -G 'tutorial\|youtube'` |
-| URLs for a loop | `ddg-cli -u "rust async" > urls.txt` |
-| JSON for `jq` | `ddg-cli -j "open source licenses" \| jq -r '.[].url'` |
-| Regional results | `ddg-cli -r cl-es -m "pase escolar"` |
-| More than ten | `ddg-cli -n 40 -p 5 "zig headless browser"` |
+| Solo PDF | `ddg-cli -u "golang spec filetype:pdf"` |
+| Un solo sitio | `ddg-cli "site:go.dev generics"` |
+| Quitar ruido recurrente | `ddg-cli -n 10 "rust async" -x github.com,reddit.com` |
+| Solo fuentes de confianza | `ddg-cli -u "golang spec" -d go.dev,pkg.go.dev` |
+| Solo lo reciente | `ddg-cli -n 10 "go release" -df w` |
+| Un año concreto | `ddg-cli -n 10 "golang generics" -since 2022-01-01 -until 2022-12-31` |
+| Coincidir con una palabra | `ddg-cli -n 20 "python typing" -g 'mypy\|typeshed'` |
+| Saltar tutoriales | `ddg-cli -n 20 "python typing" -G 'tutorial\|youtube'` |
+| URLs para un bucle | `ddg-cli -u "rust async" > urls.txt` |
+| JSON para `jq` | `ddg-cli -j "open source licenses" \| jq -r '.[].url'` |
+| Resultados regionales | `ddg-cli -r cl-es -m "pase escolar"` |
+| Más de diez | `ddg-cli -n 40 -p 5 "zig headless browser"` |
 
-Flags work before or after the query, so both `ddg-cli -u "x y"` and
-`ddg-cli "x y" -u` do the same thing. Remaining arguments are joined into one
-query string.
+Los flags valen antes o después de la consulta: `ddg-cli -u "x y"` y `ddg-cli "x y" -u` hacen lo mismo. Los argumentos restantes se unen en una sola consulta.
 
-## Options
+## Opciones
 
-### Search
+### Búsqueda
 
-| Option | Aliases | Description | Default |
+| Opción | Alias | Descripción | Por defecto |
 | --- | --- | --- | --- |
-| `-limit` | `-n`, `-l` | Maximum number of results | `10` |
-| `-pages` | `-p` | Maximum pages to walk (10 results each) | `10` |
-| `-region` | `-r`, `-kl` | DuckDuckGo region (`wt-wt`, `us-en`, `cl-es`, …) | `wt-wt` |
-| `-safe-search` | `-kp` | `1` on, `-1` moderate, `-2` off | `-1` |
-| `-timeout` | | HTTP timeout, in seconds | `15` |
+| `-limit` | `-n`, `-l` | Máximo de resultados | `10` |
+| `-pages` | `-p` | Máximo de páginas a recorrer (10 resultados cada una) | `10` |
+| `-region` | `-r`, `-kl` | Región de DuckDuckGo (`wt-wt`, `us-en`, `cl-es`, …) | `wt-wt` |
+| `-safe-search` | `-kp` | `1` activa, `-1` moderada, `-2` desactiva | `-1` |
+| `-timeout` | | Timeout HTTP, en segundos | `15` |
 
-### Output
+### Salida
 
-| Option | Aliases | Description |
+| Opción | Alias | Descripción |
 | --- | --- | --- |
-| `-minimal-output` | `-m` | Title and URL only |
-| `-urls` | `-u` | Bare URLs, one per line |
-| `-markdown` | `-md` | Markdown list |
-| `-json` | `-j` | JSON, lowercase keys |
-| `-no-color` | | Disable ANSI colour |
+| `-minimal-output` | `-m` | Solo título y URL |
+| `-urls` | `-u` | URLs sueltas, una por línea |
+| `-markdown` | `-md` | Lista en markdown |
+| `-json` | `-j` | JSON con claves en minúscula |
+| `-no-color` | | Desactiva el color ANSI |
 
-### Filters
+### Filtros
 
-| Option | Aliases | Description |
+| Opción | Alias | Descripción |
 | --- | --- | --- |
-| `-d` | `-only-domain` | Keep only these domains |
-| `-x` | `-exclude-domain` | Drop these domains |
-| `-g` | `-grep` | Keep results whose title or description matches a regex |
-| `-G` | `-exclude-grep` | Drop results whose title or description matches a regex |
-| `-df` | `-date` | `d`, `w`, `m`, `y`, or `YYYY-MM-DD..YYYY-MM-DD` |
-| `-since` | | Earliest date, `YYYY-MM-DD` |
-| `-until` | | Latest date, `YYYY-MM-DD` |
-| `-no-dedupe` | | Keep duplicate URLs |
+| `-d` | `-only-domain` | Conserva solo estos dominios |
+| `-x` | `-exclude-domain` | Descarta estos dominios |
+| `-g` | `-grep` | Conserva resultados cuyo título o descripción coincida con una regex |
+| `-G` | `-exclude-grep` | Descarta resultados cuyo título o descripción coincida con una regex |
+| `-df` | `-date` | `d`, `w`, `m`, `y` o `YYYY-MM-DD..YYYY-MM-DD` |
+| `-since` | | Fecha más antigua, `YYYY-MM-DD` |
+| `-until` | | Fecha más reciente, `YYYY-MM-DD` |
+| `-no-dedupe` | | Conserva URLs duplicadas |
 
-`ddg-cli -h` prints the same list with defaults.
+`ddg-cli -h` imprime la misma lista con los valores por defecto.
 
-## Output formats
+## Formatos de salida
 
-The default shape, colourised only when stdout is a terminal:
+La forma por defecto, con color solo cuando stdout es una terminal:
 
 ```
 1.	Helm
@@ -166,180 +180,151 @@ The default shape, colourised only when stdout is a terminal:
 	Description: Helm is a tool for managing Kubernetes applications ...
 ```
 
-- `-m` drops the description.
-- `-u` prints one bare URL per line, for pipelines.
-- `-md` prints a numbered markdown list.
-- `-j` prints JSON with lowercase keys: `index`, `title`, `url`, `description`.
+- `-m` quita la descripción.
+- `-u` imprime una URL por línea, para pipelines.
+- `-md` imprime una lista numerada en markdown.
+- `-j` imprime JSON con claves en minúscula: `index`, `title`, `url`, `description`.
 
-Colour turns itself off when output is piped or redirected, and whenever
-`NO_COLOR` is set.
+El color se apaga solo cuando la salida va a un pipe o a un archivo, y siempre que `NO_COLOR` esté definida.
 
-## Filtering
+## Filtros
 
-There are two different things here, and they compose.
+Hay dos cosas distintas y se combinan.
 
-### Query operators (server-side)
+### Operadores de la consulta (en el servidor)
 
-DuckDuckGo understands these itself, so they cost nothing locally:
+DuckDuckGo los entiende por sí mismo, así que no cuestan nada en local:
 
 ```bash
-ddg-cli "site:go.dev generics"            # only one site
-ddg-cli "rust async -site:github.com"     # exclude a site
-ddg-cli "golang spec filetype:pdf"        # only PDFs
-ddg-cli '"garbage collector" go'          # exact phrase
+ddg-cli "site:go.dev generics"            # un solo sitio
+ddg-cli "rust async -site:github.com"     # excluir un sitio
+ddg-cli "golang spec filetype:pdf"        # solo PDF
+ddg-cli '"garbage collector" go'          # frase exacta
 ```
 
-`site:`, `-site:` and `filetype:` are reliable. `intitle:` is accepted, but the
-Lite endpoint treats it as a hint rather than a restriction.
+`site:`, `-site:` y `filetype:` son fiables. `intitle:` se acepta, pero el endpoint Lite lo trata como pista y no como restricción.
 
-### Result filters (client-side)
+### Filtros de resultado (en el cliente)
 
-These drop hits DuckDuckGo already returned. Use them when a few domains are
-recurring noise across a whole topic and rewriting every query gets tiring:
+Descartan resultados que DuckDuckGo ya devolvió. Sirven cuando unos pocos dominios son ruido recurrente en todo un tema y reescribir cada consulta cansa:
 
 ```bash
-ddg-cli -n 10 "rust async" -x github.com,reddit.com   # drop domains
-ddg-cli -u "golang spec" -d go.dev,pkg.go.dev         # keep only those
-ddg-cli -n 20 "python typing" -g 'mypy|typeshed'      # keep matching text
-ddg-cli -n 20 "python typing" -G 'tutorial|youtube'   # drop matching text
+ddg-cli -n 10 "rust async" -x github.com,reddit.com   # descarta dominios
+ddg-cli -u "golang spec" -d go.dev,pkg.go.dev         # conserva solo esos
+ddg-cli -n 20 "python typing" -g 'mypy|typeshed'      # conserva texto que coincide
+ddg-cli -n 20 "python typing" -G 'tutorial|youtube'   # descarta texto que coincide
 ```
 
-Worth knowing:
+Conviene saber:
 
-- `-limit` counts **matching** results, not raw ones. If a whole page is
-  rejected, the search keeps walking until the limit is met or the pages run
-  out. A heavily filtered query is slower: each extra page costs about 0.7s.
-- A bare domain matches its subdomains: `-d go.dev` keeps `go.dev` and
-  `pkg.go.dev`, but not `nogo.dev`. The reverse does not hold: `-d pkg.go.dev`
-  does not keep `go.dev`.
-- `-d` and `-x` take a comma separated list (quote it if you prefer spaces).
-  They accept what you paste from a browser: `https://www.example.com/path`
-  becomes `example.com`.
-- `-g` and `-G` are case-insensitive and match the title and description. The
-  URL is not searched; use `-x` to filter by domain.
+- `-limit` cuenta resultados que **coinciden**, no resultados crudos. Si se rechaza una página entera, la búsqueda sigue caminando hasta cumplir el límite o agotar las páginas. Una consulta muy filtrada es más lenta: cada página extra cuesta cerca de 0,7 s.
+- Un dominio sin subdominio coincide con sus subdominios: `-d go.dev` conserva `go.dev` y `pkg.go.dev`, pero no `nogo.dev`. Al revés no funciona: `-d pkg.go.dev` no conserva `go.dev`.
+- `-d` y `-x` reciben una lista separada por comas (entrecomíllala si prefieres espacios). Aceptan lo que pegas desde un navegador: `https://www.example.com/path` pasa a `example.com`.
+- `-g` y `-G` no distinguen mayúsculas y comparan con título y descripción. La URL no se revisa; para filtrar por dominio usa `-x`.
 
-### Date ranges
+### Rangos de fecha
 
-Date restriction is a **query restriction**, not a result filter. It goes to
-DuckDuckGo as the `df` parameter, because results carry no publication date and
-there is nothing locally to compare against.
+La restricción de fecha es una **restricción de la consulta**, no un filtro de resultado. Viaja a DuckDuckGo como el parámetro `df`, porque los resultados no traen fecha de publicación y no hay nada local con qué comparar.
 
 ```bash
-ddg-cli "go release" -df d                             # past day
-ddg-cli "go release" -df w                             # past week
-ddg-cli "go release" -df m                             # past month
-ddg-cli "go release" -df y                             # past year
-ddg-cli "golang generics" -df 2022-01-01..2022-12-31   # explicit range
+ddg-cli "go release" -df d                             # último día
+ddg-cli "go release" -df w                             # última semana
+ddg-cli "go release" -df m                             # último mes
+ddg-cli "go release" -df y                             # último año
+ddg-cli "golang generics" -df 2022-01-01..2022-12-31   # rango explícito
 ddg-cli "golang generics" -since 2022-01-01 -until 2022-12-31
 ```
 
-- `-df` and `-since`/`-until` are mutually exclusive; mixing them is an error
-  rather than a guess.
-- `-since` alone runs to today. `-until` alone starts at `1990-01-01`.
-- Spelled-out presets also work: `today`, `week`, `month`, `year`.
-- The restriction survives pagination: DuckDuckGo echoes `df` in its own
-  `next_form` cursor, so later pages stay inside the window.
+- `-df` y `-since`/`-until` son excluyentes; mezclarlos da error en lugar de adivinar.
+- `-since` solo llega hasta hoy. `-until` solo empieza el `1990-01-01`.
+- También valen los atajos escritos: `today`, `week`, `month`, `year`.
+- La restricción sobrevive a la paginación: DuckDuckGo repite `df` en su propio cursor `next_form`, así que las páginas siguientes quedan dentro de la ventana.
 
-## Exit codes
+## Códigos de salida
 
-| Code | Meaning |
+| Código | Significado |
 | --- | --- |
-| `0` | Success, including "no results" |
-| `1` | Request or parse error |
-| `2` | Usage error |
-| `3` | DuckDuckGo answered with its anti-bot challenge |
+| `0` | Éxito, incluido «sin resultados» |
+| `1` | Error de petición o de parseo |
+| `2` | Error de uso |
+| `3` | DuckDuckGo respondió con su challenge anti-bot |
 
-Code `3` is worth handling in scripts: it means "wait and retry", not "nothing
-matched".
+Conviene manejar el `3` en los scripts: significa «espera y reintenta», no «nada coincidió».
 
-## Limits
+## Límites
 
-Worth being straight about what this is:
+- **Hace scraping, no es una API.** DuckDuckGo puede cambiar el HTML o el cursor de paginación sin avisar. Cuando pasa, la herramienta falla hasta actualizar los selectores; [ddg-specs/](ddg-specs/) documenta en qué se apoya el scraper.
+- **No hay orden por fecha.** El endpoint Lite no expone un parámetro de orden: los resultados llegan por relevancia de DuckDuckGo, no cronológicos.
+- **Las ventanas de fecha las define el motor.** DuckDuckGo decide qué cae en el rango según su índice, así que un resultado puede quedar a veces un poco fuera. Las ventanas menores a un día o relativas («las últimas tres semanas») no tienen equivalente en DuckDuckGo y se rechazan en lugar de redondearse.
+- **Las consultas rápidas se bloquean.** Muchas consultas seguidas pueden activar la página anti-bot, con exit `3`. Espera un minuto y baja `-pages`.
+- **Los resultados pueden diferir de la web.** El endpoint Lite es una interfaz reducida y no devuelve exactamente lo que muestra `duckduckgo.com`.
+- **Sin relación con DuckDuckGo.** Es un cliente independiente.
 
-- **It scrapes, it is not an API.** DuckDuckGo can change the markup or the
-  pagination cursor without notice. When that happens the tool breaks until the
-  selectors are updated; `ddg-specs/` documents what the scraper relies on.
-- **There is no sort-by-date.** The Lite endpoint exposes no sort parameter, so
-  results arrive in DuckDuckGo's relevance order, not chronological order.
-- **Date windows are engine-defined.** DDG decides what falls in range from its
-  own index, so a hit can occasionally sit slightly outside the window. Windows
-  finer than a day, or relative ones like "the last three weeks", have no
-  DuckDuckGo equivalent and are rejected rather than rounded.
-- **Rapid queries get challenged.** Many queries in a row can trip the anti-bot
-  page, which exits `3`. Wait a minute; also lower `-pages`.
-- **Results can differ from the website.** The Lite endpoint is a stripped-down
-  interface and does not return exactly what `duckduckgo.com` shows.
-- **Not affiliated with DuckDuckGo.** This is an independent client.
+## Cómo funciona la paginación
 
-## How pagination works
+El método obvio, añadir `&s=10` a la URL de Lite, no funciona: DuckDuckGo acepta el parámetro y devuelve siempre la misma primera página. Pasa igual con `html.duckduckgo.com`, y el endpoint `/d.js` responde con un reto de JavaScript.
 
-The obvious approach — appending `&s=10` to the Lite URL — does not work.
-DuckDuckGo accepts the parameter and returns the same first page every time.
-The same is true of `html.duckduckgo.com`, and the `/d.js` endpoint answers with
-a JavaScript challenge.
+La paginación real pasa por el `next_form` de la propia página: un `POST /lite/` con sus campos ocultos (`q`, `s`, `dc`, `vqd`, `nextParams`, …). Este fork parsea ese formulario, lo envía y sigue el cursor, con una pausa entre páginas. Si una página no aporta nada nuevo, se detiene en lugar de dar vueltas.
 
-Real pagination goes through the page's own `next_form`: a `POST /lite/`
-carrying its hidden fields (`q`, `s`, `dc`, `vqd`, `nextParams`, …). This fork
-parses that form, submits it, and follows the cursor, pausing between pages. If
-a page yields nothing new, it stops rather than looping.
+Si DuckDuckGo rompe el cursor, un `-limit` mayor a 10 degrada a una sola página en lugar de devolver datos erróneos.
 
-If DuckDuckGo breaks the cursor, `-limit` above 10 degrades to a single page
-rather than returning wrong data.
+## Diferencias del fork
 
-## Fork differences
-
-| Area | Upstream | This fork |
+| Área | Original | Este fork |
 | --- | --- | --- |
-| Pagination | `-limit` above 10 silently returned 10 | walks real result pages |
-| HTTP | no timeout at all | `-timeout`, 15s default |
-| JSON keys | `Index`, `Title`, `URL` | `index`, `title`, `url` |
-| Challenge page | reported as `No results found.` | clear error, exit `3` |
-| Output | text, minimal, JSON | plus bare URLs, markdown, colour |
-| Filters | none | domain, regex and date |
-| Flag position | before the query only | anywhere |
-| Tests and CI | none | 114 offline test cases (93 % coverage), CI with `go vet`, `gofmt`, race detector and OSV scan |
-| Releases | stopped at v0.2.3 | 6 platforms per tag, with `SHA256SUMS` and notes from the changelog |
-| Agent use | none | ships an agent skill (`skills/ddg-cli/SKILL.md`) |
+| Paginación | `-limit` mayor a 10 devolvía 10 en silencio | recorre páginas reales |
+| HTTP | sin timeout | `-timeout`, 15 s por defecto |
+| Claves JSON | `Index`, `Title`, `URL` | `index`, `title`, `url` |
+| Página de challenge | se reportaba como `No results found.` | error claro, exit `3` |
+| Salida | texto, mínimo, JSON | además URLs, markdown y color |
+| Filtros | ninguno | dominio, regex y fecha |
+| Posición de flags | solo antes de la consulta | en cualquier posición |
+| Pruebas y CI | ninguna | 114 casos de prueba offline (93 % de cobertura), CI con `go vet`, `gofmt`, detector de carreras y escaneo OSV |
+| Releases | se detuvieron en v0.2.3 | 6 plataformas por tag, con `SHA256SUMS` y notas desde el changelog |
+| Uso con agentes | ninguno | incluye una skill (`skills/ddg-cli/SKILL.md`) |
 
-## Development
+## Estructura
+
+```
+main.go         flags, formatos de salida, color y códigos de salida
+scraper.go      HTTP, cursor de paginación y parseo del HTML
+filter.go       filtros de resultado (-d, -x, -g, -G)
+date.go         atajos y rangos de fecha (-df, -since, -until)
+*_test.go       pruebas offline
+testdata/       páginas guardadas de DuckDuckGo Lite
+ddg-specs/      investigación de endpoints (viene del original)
+skills/         skill para agentes
+docs/           contexto, arquitectura, ADR, progreso y diagramas
+```
+
+## Desarrollo
 
 ```bash
 go build -trimpath -ldflags "-s -w" -o ddg-cli .
 go vet ./...
-gofmt -l .            # must print nothing
-go run . -n 5 "some query"
+gofmt -l .            # no debe imprimir nada
+go run . -n 5 "alguna consulta"
 ```
 
-### Testing
+## Pruebas
 
 ```bash
-go test ./...          # no network needed
+go test ./...          # sin red
 go test -race ./...
 ```
 
-The tests cover the HTML parser, pagination cursor, anti-bot detection (exit
-code `3`), the domain, regex and date filters, every output format and flag
-parsing in any position. They run against saved DuckDuckGo Lite pages in
-`testdata/` and a local fake server, so they never hit DuckDuckGo. CI runs them
-together with `go vet`, `gofmt` and an OSV dependency scan on every push and pull
-request. See [`CHANGELOG.md`](CHANGELOG.md) for release notes.
+Las pruebas cubren el parser HTML, el cursor de paginación, la detección anti-bot (exit `3`), los filtros de dominio, regex y fecha, todos los formatos de salida y el parseo de flags en cualquier posición. Corren contra páginas de DuckDuckGo Lite guardadas en `testdata/` y un servidor local falso, así que nunca consultan DuckDuckGo. La CI las ejecuta junto con `go vet`, `gofmt` y un escaneo de dependencias con OSV en cada push y pull request. Las notas de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
-See `AGENTS.md` for the rules that keep the scraper honest, and `docs/` for the
-decisions behind the fork.
+Las reglas que mantienen honesto al scraper están en [AGENTS.md](AGENTS.md); las decisiones detrás del fork, en [docs/](docs/README.md).
 
-## License
+## Autoría
 
-Apache License 2.0. See `LICENSE`.
+Fork mantenido por Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)), construido con agentes de IA. Proyecto original de [kr4phy](https://github.com/kr4phy/ddg-cli).
 
-Upstream was GPL-3.0 up to v0.2.3 and was relicensed to Apache-2.0 on
-2026-06-03. This fork follows the current upstream licence.
+## Licencia
 
-## Authorship
+Apache License 2.0. Ver [LICENSE](LICENSE). Es un fork mejorado del proyecto original de kr4phy: el original era GPL-3.0 hasta v0.2.3 y pasó a Apache-2.0 el 2026-06-03; este fork sigue la licencia vigente del original.
 
-Fork maintained by Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)), built with AI
-agents. Original project by [kr4phy](https://github.com/kr4phy).
+## Agradecimientos
 
-## Acknowledgements
-
-Based on [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). The `ddg-specs/`
-directory of endpoint research comes from upstream.
+Basado en [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). El directorio `ddg-specs/` con la investigación de endpoints viene del original.

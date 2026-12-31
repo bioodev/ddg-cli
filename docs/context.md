@@ -1,39 +1,33 @@
-# Context
+# Contexto
 
-## Purpose
+## Propósito
 
-A terminal-first DuckDuckGo client. Type a query, get results, pipe them into
-whatever comes next. It exists because opening a browser to look up one thing is
-slow, and because a shell pipeline wants URLs, not a rendered page.
+Un cliente de DuckDuckGo pensado para la terminal: escribes una consulta, obtienes resultados y los pasas a lo siguiente. Existe porque abrir un navegador para buscar una sola cosa es lento, y porque un pipeline de shell quiere URLs, no una página renderizada.
 
-## Audience
+## Audiencia
 
-The primary user is the maintainer, on a Linux desktop, using it from a shell
-script or a terminal. A secondary audience is anyone who finds the tool useful;
-nothing in the code assumes a specific machine.
+El usuario principal es el mantenedor, en un escritorio Linux, desde scripts de shell o la terminal, y los agentes de IA que usan la skill del repositorio. Como audiencia secundaria, cualquiera a quien le sirva; nada en el código supone una máquina concreta.
 
-## Scope
+## Alcance
 
-In scope:
+Dentro:
 
-- Querying DuckDuckGo and returning titles, URLs and snippets.
-- Formats that compose: plain text, minimal, bare URLs, markdown, JSON.
-- Driving pagination to honour a `-limit` above one page.
-- Failing clearly when DuckDuckGo refuses to answer.
+- Consultar DuckDuckGo y devolver títulos, URLs y descripciones.
+- Formatos que se encadenan: texto, mínimo, URLs, markdown y JSON.
+- Recorrer la paginación para cumplir un `-limit` mayor a una página.
+- Filtrar por dominio, texto y fecha.
+- Fallar con claridad cuando DuckDuckGo se niega a responder.
 
-Out of scope:
+Fuera:
 
-- Solving captchas or defeating anti-bot challenges. When DuckDuckGo serves its
-  challenge page, the CLI reports it and exits.
-- A TUI, an interactive pager, or a result cache.
-- Search engines other than DuckDuckGo.
-- Rendering or summarising page content; it returns links, not articles.
+- Resolver captchas o vencer retos anti-bot. Si DuckDuckGo sirve su página de challenge, el CLI lo informa y sale.
+- Una TUI, un paginador interactivo o un caché de resultados.
+- Otros buscadores distintos de DuckDuckGo.
+- Renderizar o resumir el contenido de las páginas: devuelve enlaces, no artículos.
 
-## Glossary
+## Glosario
 
-- **Lite endpoint** — `lite.duckduckgo.com/lite/`, a table-based HTML result page,
-  cheap to parse. The scraper targets it.
-- **Cursor** — the hidden form fields of the `next_form` element, including the
-  `vqd` token, used to request the following page.
-- **Anomaly page** — DuckDuckGo's anti-bot challenge, served with HTTP `202`.
-- **Blocked** — the `ErrBlocked` condition: a challenge, not an empty result set.
+- **Endpoint Lite**: `lite.duckduckgo.com/lite/`, página de resultados en tablas HTML, barata de parsear. Es el objetivo del scraper.
+- **Cursor**: los campos ocultos del elemento `next_form`, incluido el token `vqd`, para pedir la página siguiente.
+- **Página de anomalía**: el challenge anti-bot de DuckDuckGo, servido con HTTP `202`.
+- **Blocked**: la condición `ErrBlocked`: un challenge, no un conjunto vacío de resultados.
