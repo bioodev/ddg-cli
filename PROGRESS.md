@@ -70,3 +70,17 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 Escribir `filter_test.go` con casos de `parseDomainList` (incluye URL pegada y
 `www.`) y de `Filter.Match` (subdominios, `pkg.go.dev` que no debe casar con
 `go.dev`, regex insensible a mayúsculas).
+
+## Ideas (pendiente)
+
+- **Filtro de prompt injection para uso con agentes** (idea, 2026-12-31): flag tipo `-agent-safe` o
+  `-sanitize` que marque o neutralice en títulos y snippets patrones típicos de inyección
+  («ignore previous instructions», etiquetas de rol/sistema, texto oculto, instrucciones dirigidas a
+  la IA), envuelva los resultados en delimitadores explícitos de «contenido externo no confiable» y
+  agregue un campo `flags` por resultado en la salida JSON. Sin bloquear resultados por defecto:
+  señalar, no censurar. Documentar sus límites (es heurístico, no una garantía).
+- **Pruebas y CI**: hoy no hay `*_test.go`. Parser con páginas guardadas (fixtures, sin red),
+  filtros, formatos de salida y paginación; workflow con `go test`, `go vet`, `gofmt` y OSV.
+- **Releases con binarios**: el workflow `release.yml` ya compila 6 plataformas al crear un tag `v*`;
+  en el fork de GitHub hay que activar Actions y publicar una release (los tags v0.3.0–v0.5.0 no la
+  generaron).
