@@ -7,7 +7,7 @@
 *.dll
 *.so
 *.dylib
-ddg-cli
+/ddg-cli
 
 # Test binary, built with `go test -c`
 *.test
