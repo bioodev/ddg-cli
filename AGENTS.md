@@ -16,7 +16,7 @@ Four files carry the logic:
 
 ## Before you start
 
-Read `PROGRESS.md` and confirm with the person which task to pick up before
+Read `docs/progreso.md` and confirm with the person which task to pick up before
 touching code. It carries the current state — what works, what is pending, and
 the dead ends already tried — so you do not repeat work that failed.
 
