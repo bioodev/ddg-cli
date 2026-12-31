@@ -179,8 +179,8 @@ Worth knowing:
   rejected, the search keeps walking until the limit is met or the pages run
   out. A heavily filtered query is slower: each extra page costs about 0.7s.
 - A bare domain matches its subdomains: `-d go.dev` keeps `go.dev` and
-  `blog.go.dev`. `pkg.go.dev` is a different registrable domain and is **not**
-  matched.
+  `pkg.go.dev`, but not `nogo.dev`. The reverse does not hold: `-d pkg.go.dev`
+  does not keep `go.dev`.
 - `-d` and `-x` take a comma separated list (quote it if you prefer spaces).
   They accept what you paste from a browser: `https://www.example.com/path`
   becomes `example.com`.

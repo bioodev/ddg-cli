@@ -72,8 +72,8 @@ func hostOf(rawURL string) string {
 }
 
 // matchesAnyDomain treats a bare domain as matching itself and all of its
-// subdomains. "go.dev" matches go.dev and blog.go.dev, but not pkg.go.dev,
-// which is a different registrable domain.
+// subdomains. "go.dev" matches go.dev, blog.go.dev and pkg.go.dev, but not
+// nogo.dev. The reverse does not hold: "pkg.go.dev" does not match go.dev.
 func matchesAnyDomain(host string, domains []string) bool {
 	if host == "" {
 		return false
@@ -113,7 +113,7 @@ func parseDomainList(raw string) []string {
 			field = field[:i]
 		}
 		field = strings.TrimSuffix(field, "/")
-		field = strings.ToLower(strings.TrimPrefix(field, "www."))
+		field = strings.TrimPrefix(strings.ToLower(field), "www.")
 
 		if field == "" {
 			continue

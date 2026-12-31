@@ -298,6 +298,9 @@ func splitArgs(args []string, takesValue map[string]bool) []string {
 		}
 	}
 
+	// The explicit "--" stops the flag package from reading positional tokens
+	// that look like flags ("-site:x.com", or anything after a user's "--").
+	flagsPart = append(flagsPart, "--")
 	return append(flagsPart, positional...)
 }
 
