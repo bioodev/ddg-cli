@@ -38,8 +38,9 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Pendiente
 
-1. **Publicar v0.6.0**: push, tag `v0.6.0` y comprobar que el workflow de release
-   genera los 6 binarios, `SHA256SUMS` y las notas (los tags v0.3.0–v0.5.0 no generaron release).
+1. ~~Publicar v0.6.0~~ — hecho el 2026-12-31: release en
+   https://github.com/bioodev/ddg-cli/releases/tag/v0.6.0 con 6 binarios y `SHA256SUMS`,
+   verificada descargando el binario de linux-amd64.
 2. **PR upstream** de los dos bugs reales (falta de timeout y paginación muerta).
    El repo de upstream está dormido desde 2026-06-03.
 3. **MCP opcional** (`ddg-cli mcp`, JSON-RPC por stdio) solo si se quiere usar
@@ -70,8 +71,8 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Siguiente acción
 
-Publicar v0.6.0 (ver Pendiente 1) y verificar la release descargando un binario con
-`sha256sum -c SHA256SUMS`.
+Proponer las mejoras al original (Pendiente 2) o avanzar con la idea del filtro de prompt
+injection (ver Ideas).
 
 ## Ideas (pendiente)
 
