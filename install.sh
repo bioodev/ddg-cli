@@ -3,6 +3,14 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash
 #
+# Con la skill para agentes (Claude Code, OpenCode y ~/.agents/skills):
+#   curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash -s -- --skill
+#
+# Opciones:
+#   --skill           instala también la skill en las carpetas de skills de los agentes detectados
+#   --skill-dir DIR   instala la skill en DIR/ddg-cli (implica --skill; se puede repetir)
+#   -h, --help        muestra esta ayuda
+#
 # Variables opcionales:
 #   DDG_CLI_VERSION  versión a instalar (p. ej. v0.6.0). Por defecto, la última release.
 #   INSTALL_DIR      carpeta de destino. Por defecto, ~/.local/bin (sin sudo).
@@ -13,9 +21,43 @@ set -euo pipefail
 REPO="bioodev/ddg-cli"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 VERSION="${DDG_CLI_VERSION:-}"
+WITH_SKILL=0
+SKILL_DIRS=()
 
 err() { printf 'ddg-cli install: %s\n' "$*" >&2; exit 1; }
 info() { printf '%s\n' "$*"; }
+
+usage() {
+  cat <<'USAGE'
+Instalador de ddg-cli (Linux y macOS).
+
+  curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash [-s -- OPCIONES]
+
+Opciones:
+  --skill           instala también la skill en las carpetas de skills de los agentes detectados
+                    (~/.claude/skills, ~/.config/opencode/skills, ~/.agents/skills)
+  --skill-dir DIR   instala la skill en DIR/ddg-cli (implica --skill; se puede repetir)
+  -h, --help        muestra esta ayuda
+
+Variables: DDG_CLI_VERSION (p. ej. v0.6.1), INSTALL_DIR (por defecto ~/.local/bin)
+USAGE
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --skill) WITH_SKILL=1 ;;
+    --skill-dir)
+      [ $# -ge 2 ] || err "--skill-dir necesita una carpeta"
+      WITH_SKILL=1
+      SKILL_DIRS+=("$2")
+      shift
+      ;;
+    --skill-dir=*) WITH_SKILL=1; SKILL_DIRS+=("${1#*=}") ;;
+    -h | --help) usage; exit 0 ;;
+    *) err "opción desconocida: $1 (usa --help)" ;;
+  esac
+  shift
+done
 
 need() { command -v "$1" >/dev/null 2>&1 || err "falta el comando '$1'"; }
 need curl
@@ -78,3 +120,33 @@ case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;
   *) info "Aviso: $INSTALL_DIR no está en tu PATH. Agrégalo, por ejemplo: export PATH=\"$INSTALL_DIR:\$PATH\"" ;;
 esac
+
+[ "$WITH_SKILL" = 1 ] || exit 0
+
+# Skill para agentes: viene dentro del archivo de la release (desde v0.6.1); si no, se baja del mismo tag.
+skill_src="$tmp/$name/skills/ddg-cli/SKILL.md"
+if [ ! -f "$skill_src" ]; then
+  skill_src="$tmp/SKILL.md"
+  curl -fsSL -o "$skill_src" "https://raw.githubusercontent.com/$REPO/$VERSION/skills/ddg-cli/SKILL.md" ||
+    err "la release $VERSION no incluye la skill (está desde v0.6.1)"
+fi
+
+if [ ${#SKILL_DIRS[@]} -eq 0 ]; then
+  # Carpetas de skills de los agentes instalados; si no hay ninguno, la convención genérica.
+  [ -d "$HOME/.claude" ] && SKILL_DIRS+=("$HOME/.claude/skills")
+  [ -d "$HOME/.config/opencode" ] && SKILL_DIRS+=("$HOME/.config/opencode/skills")
+  [ -d "$HOME/.agents" ] && SKILL_DIRS+=("$HOME/.agents/skills")
+  [ ${#SKILL_DIRS[@]} -gt 0 ] || SKILL_DIRS+=("$HOME/.agents/skills")
+fi
+
+for dir in "${SKILL_DIRS[@]}"; do
+  dest="$dir/ddg-cli"
+  if [ -L "$dest" ]; then
+    # Un enlace simbólico suele apuntar a un clon del repo: no se pisa.
+    info "Skill: $dest es un enlace simbólico; no se modifica."
+    continue
+  fi
+  mkdir -p "$dest"
+  install -m 644 "$skill_src" "$dest/SKILL.md"
+  info "Skill instalada en $dest/SKILL.md"
+done

@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado actual (v0.6.0). Es un binario único en Go, sin servidor ni estado persistente.
+Estado actual (v0.6.1). Es un binario único en Go, sin servidor ni estado persistente.
 
 ![Arquitectura de ddg-cli](img/arquitectura.svg)
 
@@ -44,7 +44,8 @@ Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [R
 
 - `.github/workflows/ci.yml`: `go vet`, `gofmt`, `go test -race`, build y prueba de humo sin red.
 - `.github/workflows/osv-scanner.yml`: escaneo de dependencias con OSV.
-- `.github/workflows/release.yml`: al publicar un tag, prueba, compila 6 plataformas (Linux, macOS y Windows, amd64 y arm64), publica `SHA256SUMS` e incrusta la versión; las notas salen de [CHANGELOG.md](../CHANGELOG.md).
+- `.github/workflows/release.yml`: al publicar un tag, prueba, compila 6 plataformas (Linux, macOS y Windows, amd64 y arm64), publica `SHA256SUMS` e incrusta la versión; cada archivo incluye `LICENSE`, `README.md` y `skills/`; las notas salen de [CHANGELOG.md](../CHANGELOG.md).
+- `install.sh`: instalador para Linux y macOS. Resuelve la última release por la redirección de `/releases/latest`, verifica `SHA256SUMS`, instala en `~/.local/bin` y, con `--skill`, copia la skill en las carpetas de skills de los agentes detectados (no pisa enlaces simbólicos). ShellCheck lo revisa en CI.
 
 ## Decisiones
 

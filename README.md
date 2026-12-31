@@ -48,11 +48,14 @@ curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | b
 
 [`install.sh`](install.sh) detecta tu sistema y arquitectura, descarga la última release de
 [GitHub Releases](https://github.com/bioodev/ddg-cli/releases), **verifica la suma SHA-256** con
-`SHA256SUMS` e instala el binario en `~/.local/bin` sin `sudo`. Variables opcionales:
+`SHA256SUMS` e instala el binario en `~/.local/bin` sin `sudo`. Opciones:
 
 ```bash
+# también la skill para agentes (ver «Como skill para agentes»)
+curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash -s -- --skill
+
 # versión fija y carpeta de destino propia
-curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | DDG_CLI_VERSION=v0.6.0 INSTALL_DIR="$HOME/bin" bash
+curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | DDG_CLI_VERSION=v0.6.1 INSTALL_DIR="$HOME/bin" bash
 ```
 
 Si prefieres revisar el script antes de ejecutarlo:
@@ -69,7 +72,7 @@ Los binarios para Linux, macOS y Windows (amd64 y arm64) se publican en
 [GitHub Releases](https://github.com/bioodev/ddg-cli/releases), con un archivo `SHA256SUMS`.
 
 ```bash
-VERSION=v0.6.0            # la última está en la página de releases
+VERSION=v0.6.1            # la última está en la página de releases
 PLATFORM=linux-amd64      # linux|darwin - amd64|arm64
 BASE=https://github.com/bioodev/ddg-cli/releases/download/$VERSION
 
@@ -102,7 +105,15 @@ install -m 755 ddg-cli ~/.local/bin/ddg-cli
 
 ## Como skill para agentes
 
-El repositorio incluye una skill para agentes de código en [skills/ddg-cli/SKILL.md](skills/ddg-cli/SKILL.md). Enlázala en el directorio de skills de tu agente para que la descubra:
+El repositorio incluye una skill para agentes de código en [skills/ddg-cli/SKILL.md](skills/ddg-cli/SKILL.md), que también viene dentro de cada archivo de release. La forma más simple de instalarla es el instalador con `--skill`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash -s -- --skill
+```
+
+Copia `SKILL.md` en las carpetas de skills de los agentes que encuentre (`~/.claude/skills`, `~/.config/opencode/skills` y la convención genérica `~/.agents/skills`; si no hay ninguno, usa esta última). Con `--skill-dir DIR` eliges la carpeta. Si ya tienes un enlace simbólico `ddg-cli` en esa carpeta, no lo toca.
+
+Desde un clon del repositorio, puedes enlazarla para que se actualice con `git pull`:
 
 ```bash
 ln -sfn "$PWD/skills/ddg-cli" ~/.config/opencode/skills/ddg-cli

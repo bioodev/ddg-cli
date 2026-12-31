@@ -390,7 +390,7 @@ func colorEnabled(opts options) bool {
 
 // forkVersion is this fork's own version. buildVersion can override it at
 // build time with -ldflags "-X main.buildVersion=v1.0.0".
-const forkVersion = "v0.6.0"
+const forkVersion = "v0.6.1"
 
 var buildVersion string
 

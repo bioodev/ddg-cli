@@ -62,7 +62,7 @@ jobs:
           mkdir -p "dist/${NAME}"
           go build -trimpath -ldflags "-s -w -X main.buildVersion=${VERSION}" \
             -o "dist/${NAME}/ddg-cli${{ matrix.ext }}" .
-          cp LICENSE README.md "dist/${NAME}/"
+          cp -r LICENSE README.md skills "dist/${NAME}/"
           cd dist
           if [ "${{ matrix.archive }}" = "zip" ]; then
             zip -r "${NAME}.zip" "${NAME}"
