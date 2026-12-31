@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -48,7 +49,10 @@ type SearchResult struct {
 // through a POST of the hidden fields of the page's `next_form` (q, s, dc, vqd,
 // nextParams, ...), which carries DuckDuckGo's own cursor token.
 type Searcher struct {
-	Client     *http.Client
+	Client *http.Client
+	// Endpoint overrides the Lite URL; empty means the real DuckDuckGo
+	// endpoint. Tests point it at an httptest server.
+	Endpoint   string
 	Region     string
 	SafeSearch int
 	Delay      time.Duration
@@ -63,6 +67,14 @@ type Searcher struct {
 	// NoDedupe keeps repeated URLs across pages, which DuckDuckGo sometimes
 	// emits for very broad queries.
 	NoDedupe bool
+}
+
+// endpoint returns the URL requests are sent to.
+func (s *Searcher) endpoint() string {
+	if s.Endpoint != "" {
+		return s.Endpoint
+	}
+	return liteEndpoint
 }
 
 // NewSearcher builds a Searcher with a real HTTP timeout. Upstream used
@@ -159,7 +171,7 @@ func (s *Searcher) fetchFirstPage(query string) ([]SearchResult, url.Values, err
 		params.Set("df", s.DateFilter)
 	}
 
-	req, err := http.NewRequest(http.MethodGet, liteEndpoint+"?"+params.Encode(), nil)
+	req, err := http.NewRequest(http.MethodGet, s.endpoint()+"?"+params.Encode(), nil)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -168,7 +180,7 @@ func (s *Searcher) fetchFirstPage(query string) ([]SearchResult, url.Values, err
 
 // fetchNextPage performs the pagination POST using the previous page's cursor.
 func (s *Searcher) fetchNextPage(cursor url.Values) ([]SearchResult, url.Values, error) {
-	req, err := http.NewRequest(http.MethodPost, liteEndpoint, strings.NewReader(cursor.Encode()))
+	req, err := http.NewRequest(http.MethodPost, s.endpoint(), strings.NewReader(cursor.Encode()))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -195,7 +207,13 @@ func (s *Searcher) do(req *http.Request) ([]SearchResult, url.Values, error) {
 		return nil, nil, fmt.Errorf("unexpected HTTP status %s", resp.Status)
 	}
 
-	doc, err := html.Parse(resp.Body)
+	return parsePage(resp.Body)
+}
+
+// parsePage extracts the results and the next-page cursor from a Lite page. It
+// returns ErrBlocked when the page is the anti-bot challenge.
+func parsePage(r io.Reader) ([]SearchResult, url.Values, error) {
+	doc, err := html.Parse(r)
 	if err != nil {
 		return nil, nil, fmt.Errorf("parse response: %w", err)
 	}

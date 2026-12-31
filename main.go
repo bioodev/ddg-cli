@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"runtime/debug"
 	"strings"
@@ -48,21 +49,28 @@ type options struct {
 }
 
 func main() {
-	opts, err := parseFlags(os.Args[1:])
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, nil))
+}
+
+// run is main without os.Exit, so tests can drive it. configure, when not nil,
+// adjusts the Searcher before the search (tests use it to point at a fake
+// endpoint).
+func run(args []string, stdout, stderr io.Writer, configure func(*Searcher)) int {
+	opts, err := parseFlags(args, stderr)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			os.Exit(exitOK)
+			return exitOK
 		}
 		// errReported means the flag package already printed the problem.
 		if !errors.Is(err, errReported) {
-			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			fmt.Fprintf(stderr, "error: %v\n", err)
 		}
-		os.Exit(exitUsage)
+		return exitUsage
 	}
 
 	if opts.showVersion {
-		fmt.Printf("ddg-cli %s (fork: bioodev)\n", version())
-		return
+		fmt.Fprintf(stdout, "ddg-cli %s (fork: bioodev)\n", version())
+		return exitOK
 	}
 
 	searcher := NewSearcher(opts.region, opts.safeSearch, opts.timeout)
@@ -70,34 +78,41 @@ func main() {
 	searcher.NoDedupe = opts.noDedupe
 	searcher.Filter = opts.filter
 	searcher.DateFilter = opts.dateFilter
+	if configure != nil {
+		configure(searcher)
+	}
 
 	results, searchErr := searcher.Search(opts.query, opts.limit)
 
 	// A later page may fail after we already have usable results. Print what
 	// we have, then report the failure, rather than discarding everything.
 	if len(results) > 0 {
-		writeResults(results, opts, colorEnabled(opts))
+		if err := writeResults(stdout, results, opts, colorEnabled(opts)); err != nil {
+			fmt.Fprintf(stderr, "error: encode JSON: %v\n", err)
+			return exitError
+		}
 	}
 
 	if searchErr != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", searchErr)
+		fmt.Fprintf(stderr, "error: %v\n", searchErr)
 		if errors.Is(searchErr, ErrBlocked) {
-			fmt.Fprintln(os.Stderr, "hint: wait a minute and retry, or lower -pages / -limit")
-			os.Exit(exitBlocked)
+			fmt.Fprintln(stderr, "hint: wait a minute and retry, or lower -pages / -limit")
+			return exitBlocked
 		}
-		os.Exit(exitError)
+		return exitError
 	}
 
 	if len(results) == 0 {
-		fmt.Fprintln(os.Stderr, "No results found.")
-		return
+		fmt.Fprintln(stderr, "No results found.")
 	}
+	return exitOK
 }
 
-func parseFlags(args []string) (options, error) {
+func parseFlags(args []string, output io.Writer) (options, error) {
 	var opts options
 	var timeoutSeconds int
 	var flags = flag.NewFlagSet("ddg-cli", flag.ContinueOnError)
+	flags.SetOutput(output)
 
 	// Long names and the historical short aliases share the same variables, so
 	// "-l 5", "-n 5" and "--limit 5" all behave identically.
@@ -287,59 +302,60 @@ func splitArgs(args []string, takesValue map[string]bool) []string {
 }
 
 // writeResults renders results in the requested format.
-func writeResults(results []SearchResult, opts options, useColor bool) {
+func writeResults(w io.Writer, results []SearchResult, opts options, useColor bool) error {
 	switch {
 	case opts.jsonOutput:
-		writeJSON(results)
+		return writeJSON(w, results)
 	case opts.urlsOnly:
 		for _, r := range results {
-			fmt.Println(r.URL)
+			fmt.Fprintln(w, r.URL)
 		}
 	case opts.markdown:
-		writeMarkdown(results, opts)
+		writeMarkdown(w, results, opts)
 	case opts.minimal:
-		writeMinimal(results, useColor)
+		writeMinimal(w, results, useColor)
 	default:
-		writeFull(results, useColor)
+		writeFull(w, results, useColor)
 	}
+	return nil
 }
 
-func writeJSON(results []SearchResult) {
+func writeJSON(w io.Writer, results []SearchResult) error {
 	data, err := json.MarshalIndent(results, "", "  ")
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: encode JSON: %v\n", err)
-		os.Exit(exitError)
+		return err
 	}
-	fmt.Println(string(data))
+	fmt.Fprintln(w, string(data))
+	return nil
 }
 
-func writeMinimal(results []SearchResult, useColor bool) {
+func writeMinimal(w io.Writer, results []SearchResult, useColor bool) {
 	for _, r := range results {
 		title := paint(r.Title, ansiBold, useColor)
-		fmt.Printf("%d.\t%s\n", r.Index, title)
-		fmt.Printf("\t%s: %s\n\n", paint("URL", ansiDim, useColor), paint(r.URL, ansiCyan, useColor))
+		fmt.Fprintf(w, "%d.\t%s\n", r.Index, title)
+		fmt.Fprintf(w, "\t%s: %s\n\n", paint("URL", ansiDim, useColor), paint(r.URL, ansiCyan, useColor))
 	}
 }
 
-func writeFull(results []SearchResult, useColor bool) {
+func writeFull(w io.Writer, results []SearchResult, useColor bool) {
 	for _, r := range results {
 		title := paint(r.Title, ansiBold, useColor)
-		fmt.Printf("%d.\t%s\n", r.Index, title)
-		fmt.Printf("\t%s: %s\n", paint("URL", ansiDim, useColor), paint(r.URL, ansiCyan, useColor))
+		fmt.Fprintf(w, "%d.\t%s\n", r.Index, title)
+		fmt.Fprintf(w, "\t%s: %s\n", paint("URL", ansiDim, useColor), paint(r.URL, ansiCyan, useColor))
 		if r.Description != "" {
-			fmt.Printf("\t%s: %s\n", paint("Description", ansiDim, useColor), paint(r.Description, ansiDim, useColor))
+			fmt.Fprintf(w, "\t%s: %s\n", paint("Description", ansiDim, useColor), paint(r.Description, ansiDim, useColor))
 		}
-		fmt.Println()
+		fmt.Fprintln(w)
 	}
 }
 
-func writeMarkdown(results []SearchResult, opts options) {
+func writeMarkdown(w io.Writer, results []SearchResult, opts options) {
 	for _, r := range results {
-		fmt.Printf("%d. [%s](%s)\n", r.Index, escapeMarkdown(r.Title), r.URL)
+		fmt.Fprintf(w, "%d. [%s](%s)\n", r.Index, escapeMarkdown(r.Title), r.URL)
 		if !opts.minimal && r.Description != "" {
-			fmt.Printf("   %s\n", escapeMarkdown(r.Description))
+			fmt.Fprintf(w, "   %s\n", escapeMarkdown(r.Description))
 		}
-		fmt.Println()
+		fmt.Fprintln(w)
 	}
 }
 
