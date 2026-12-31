@@ -42,3 +42,6 @@ jobs:
 
       - name: Smoke test (no network)
         run: ./ddg-cli -version
+
+      - name: ShellCheck (install.sh)
+        run: shellcheck install.sh

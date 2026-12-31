@@ -3,6 +3,14 @@
 All notable changes to this fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- `install.sh`: one-line installer for Linux and macOS (`curl -fsSL …/install.sh | bash`). Detects
+  OS and architecture, downloads the latest (or `DDG_CLI_VERSION`) release, verifies it against
+  `SHA256SUMS` and installs to `~/.local/bin` (or `INSTALL_DIR`) without sudo.
+- CI runs ShellCheck on `install.sh`.
+
 ## [v0.6.0] - 2026-12-31
 
 ### Added

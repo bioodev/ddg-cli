@@ -40,27 +40,50 @@ La primera página es un `GET` a Lite. Las siguientes son un `POST` con los camp
 
 ## Instalación
 
-### Descargar un binario (recomendado)
+### Instalador (recomendado, Linux y macOS)
 
-Los binarios para Linux, macOS y Windows (amd64 y arm64) se publican en [GitHub Releases](https://github.com/bioodev/ddg-cli/releases). Cada release incluye un archivo `SHA256SUMS`.
+```bash
+curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash
+```
+
+[`install.sh`](install.sh) detecta tu sistema y arquitectura, descarga la última release de
+[GitHub Releases](https://github.com/bioodev/ddg-cli/releases), **verifica la suma SHA-256** con
+`SHA256SUMS` e instala el binario en `~/.local/bin` sin `sudo`. Variables opcionales:
+
+```bash
+# versión fija y carpeta de destino propia
+curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | DDG_CLI_VERSION=v0.6.0 INSTALL_DIR="$HOME/bin" bash
+```
+
+Si prefieres revisar el script antes de ejecutarlo:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh
+less install.sh
+bash install.sh
+```
+
+### Descarga manual
+
+Los binarios para Linux, macOS y Windows (amd64 y arm64) se publican en
+[GitHub Releases](https://github.com/bioodev/ddg-cli/releases), con un archivo `SHA256SUMS`.
 
 ```bash
 VERSION=v0.6.0            # la última está en la página de releases
-PLATFORM=linux-amd64      # linux|darwin|windows - amd64|arm64
+PLATFORM=linux-amd64      # linux|darwin - amd64|arm64
 BASE=https://github.com/bioodev/ddg-cli/releases/download/$VERSION
 
 curl -fsSLO "$BASE/ddg-cli-$VERSION-$PLATFORM.tar.gz"
 curl -fsSLO "$BASE/SHA256SUMS"
-
-# verifica solo el archivo descargado
-sha256sum -c SHA256SUMS --ignore-missing
+sha256sum -c SHA256SUMS --ignore-missing   # en macOS: shasum -a 256 -c SHA256SUMS --ignore-missing
 
 tar -xzf "ddg-cli-$VERSION-$PLATFORM.tar.gz"
 install -m 755 "ddg-cli-$VERSION-$PLATFORM/ddg-cli" ~/.local/bin/ddg-cli
 ddg-cli -version
 ```
 
-En macOS usa `shasum -a 256 -c SHA256SUMS --ignore-missing`. En Windows descarga el `.zip` de `windows-amd64` o `windows-arm64` y descomprímelo; contiene `ddg-cli.exe`.
+En Windows descarga el `.zip` de `windows-amd64` o `windows-arm64` y descomprímelo; contiene
+`ddg-cli.exe`.
 
 ### Con go install
 
