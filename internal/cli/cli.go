@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 	"time"
 
@@ -37,7 +38,11 @@ type options struct {
 	showVersion bool
 	filter      *search.Filter
 	dateFilter  string
-	query       string
+	queries     []string
+	readURLs    []string
+	content     string
+	find        *regexp.Regexp
+	camoufox    bool
 }
 
 // Run executes the command with the given arguments (without the program
@@ -67,6 +72,10 @@ func run(args []string, stdout, stderr io.Writer, configure func(*search.Searche
 		return exitOK
 	}
 
+	if opts.readURLs != nil {
+		return runRead(opts, stdout, stderr)
+	}
+
 	searcher := search.NewSearcher(opts.region, opts.safeSearch, opts.timeout)
 	searcher.MaxPages = opts.pages
 	searcher.NoDedupe = opts.noDedupe
@@ -76,7 +85,7 @@ func run(args []string, stdout, stderr io.Writer, configure func(*search.Searche
 		configure(searcher)
 	}
 
-	results, searchErr := searcher.Search(opts.query, opts.limit)
+	results, searchErr := searcher.Search(opts.queries[0], opts.limit)
 
 	// A later page may fail after we already have usable results. Print what
 	// we have, then report the failure, rather than discarding everything.
@@ -169,6 +178,13 @@ func parseFlags(args []string, output io.Writer) (options, error) {
 	flags.BoolVar(&opts.showVersion, "version", false, "print version information and exit")
 	flags.BoolVar(&opts.showVersion, "v", false, "alias for -version")
 
+	var findPattern string
+	var extra stringList
+	flags.StringVar(&opts.content, "content", "", "read each page: short, long or full")
+	flags.StringVar(&findPattern, "find", "", "keep only page paragraphs matching this regex (case-insensitive)")
+	flags.BoolVar(&opts.camoufox, "camoufox", false, "also try camoufox-cli on blocked pages")
+	flags.Var(&extra, "q", "additional query (repeatable)")
+
 	flags.Usage = func() {
 		out := flags.Output()
 		fmt.Fprint(out, "ddg-cli: search DuckDuckGo from your terminal\n\n")
@@ -183,7 +199,8 @@ func parseFlags(args []string, output io.Writer) (options, error) {
 		fmt.Fprint(out, "  ddg-cli -u golang spec -d go.dev,pkg.go.dev\n")
 		fmt.Fprint(out, "  ddg-cli -n 20 python typing -g 'mypy|typeshed'\n")
 		fmt.Fprint(out, "  ddg-cli -n 10 go release -df y\n")
-		fmt.Fprint(out, "  ddg-cli -n 10 golang generics -since 2023-01-01 -until 2023-12-31\n\n")
+		fmt.Fprint(out, "  ddg-cli -n 10 golang generics -since 2023-01-01 -until 2023-12-31\n")
+		fmt.Fprint(out, "  ddg-cli read -content full https://go.dev/blog/context\n\n")
 		fmt.Fprint(out, "Options:\n")
 		flags.PrintDefaults()
 		fmt.Fprint(out, "\nNotes:\n")
@@ -214,12 +231,38 @@ func parseFlags(args []string, output io.Writer) (options, error) {
 		return opts, nil
 	}
 
-	if flags.NArg() == 0 {
-		flags.Usage()
-		return opts, errors.New("missing query")
+	args = flags.Args()
+	if len(args) > 1 && args[0] == "read" && allURLs(args[1:]) {
+		opts.readURLs = args[1:]
+		if opts.content == "" {
+			opts.content = "short"
+		}
+	} else {
+		if q := strings.TrimSpace(strings.Join(args, " ")); q != "" {
+			opts.queries = append(opts.queries, q)
+		}
+		opts.queries = append(opts.queries, extra...)
+		if len(opts.queries) == 0 {
+			flags.Usage()
+			return opts, errors.New("missing query")
+		}
 	}
-
-	opts.query = strings.TrimSpace(strings.Join(flags.Args(), " "))
+	if findPattern != "" {
+		re, err := regexp.Compile("(?i)" + findPattern)
+		if err != nil {
+			return opts, fmt.Errorf("-find: %w", err)
+		}
+		opts.find = re
+		if opts.content == "" {
+			opts.content = "short"
+		}
+	}
+	if _, ok := presets[opts.content]; opts.content != "" && !ok {
+		return opts, errors.New("-content must be short, long or full")
+	}
+	if opts.content != "" && opts.urlsOnly {
+		return opts, errors.New("-u prints only URLs; it cannot be used with -content or -find")
+	}
 
 	if opts.limit < 1 {
 		return opts, errors.New("-limit must be a positive integer")

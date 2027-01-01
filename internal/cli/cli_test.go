@@ -127,27 +127,27 @@ func TestParseFlags(t *testing.T) {
 		check func(t *testing.T, o options)
 	}{
 		{"consulta simple", []string{"golang"}, func(t *testing.T, o options) {
-			if o.query != "golang" || o.limit != 10 || o.pages != search.DefaultMaxPages || o.region != "wt-wt" || o.timeout != 15*time.Second {
+			if o.queries[0] != "golang" || o.limit != 10 || o.pages != search.DefaultMaxPages || o.region != "wt-wt" || o.timeout != 15*time.Second {
 				t.Errorf("valores por defecto incorrectos: %+v", o)
 			}
 		}},
 		{"flags antes de la consulta", []string{"-n", "5", "-u", "rust", "async"}, func(t *testing.T, o options) {
-			if o.limit != 5 || !o.urlsOnly || o.query != "rust async" {
+			if o.limit != 5 || !o.urlsOnly || o.queries[0] != "rust async" {
 				t.Errorf("%+v", o)
 			}
 		}},
 		{"flags despues de la consulta", []string{"rust", "async", "-n", "5", "-u"}, func(t *testing.T, o options) {
-			if o.limit != 5 || !o.urlsOnly || o.query != "rust async" {
+			if o.limit != 5 || !o.urlsOnly || o.queries[0] != "rust async" {
 				t.Errorf("%+v", o)
 			}
 		}},
 		{"flags mezclados con la consulta", []string{"rust", "-x", "github.com", "async", "-j"}, func(t *testing.T, o options) {
-			if !o.jsonOutput || o.query != "rust async" || o.filter == nil || !reflect.DeepEqual(o.filter.ExcludeDomains, []string{"github.com"}) {
+			if !o.jsonOutput || o.queries[0] != "rust async" || o.filter == nil || !reflect.DeepEqual(o.filter.ExcludeDomains, []string{"github.com"}) {
 				t.Errorf("%+v", o)
 			}
 		}},
 		{"forma --flag=valor", []string{"golang", "--limit=7", "-region=cl-es"}, func(t *testing.T, o options) {
-			if o.limit != 7 || o.region != "cl-es" || o.query != "golang" {
+			if o.limit != 7 || o.region != "cl-es" || o.queries[0] != "golang" {
 				t.Errorf("%+v", o)
 			}
 		}},
@@ -157,17 +157,17 @@ func TestParseFlags(t *testing.T) {
 			}
 		}},
 		{"operador de busqueda se queda en la consulta", []string{"rust", "-site:github.com", "-n", "2"}, func(t *testing.T, o options) {
-			if o.query != "rust -site:github.com" || o.limit != 2 {
+			if o.queries[0] != "rust -site:github.com" || o.limit != 2 {
 				t.Errorf("%+v", o)
 			}
 		}},
 		{"operador al inicio de la consulta", []string{"-site:go.dev", "generics"}, func(t *testing.T, o options) {
-			if o.query != "-site:go.dev generics" {
-				t.Errorf("query = %q", o.query)
+			if o.queries[0] != "-site:go.dev generics" {
+				t.Errorf("query = %q", o.queries[0])
 			}
 		}},
 		{"-- fuerza consulta", []string{"-n", "2", "--", "-u", "x"}, func(t *testing.T, o options) {
-			if o.query != "-u x" || o.urlsOnly || o.limit != 2 {
+			if o.queries[0] != "-u x" || o.urlsOnly || o.limit != 2 {
 				t.Errorf("%+v", o)
 			}
 		}},
