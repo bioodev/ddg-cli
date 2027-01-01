@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0.8.0] - 2027-01-01
+
 ### Added
 - `ddg-cli read [-content short|long|full] URL...`: lee páginas y devuelve su contenido como
   Markdown (ADR 0003). Sin IA. Pide `Accept: text/markdown`, extrae HTML dentro del binario y
@@ -140,6 +142,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - JSON keys are lowercase (`index`, `title`, `url`, `description`).
 
+[v0.8.0]: https://github.com/bioodev/ddg-cli/releases/tag/v0.8.0
 [v0.6.0]: https://github.com/bioodev/ddg-cli/releases/tag/v0.6.0
 [v0.5.0]: https://github.com/bioodev/ddg-cli/releases/tag/v0.5.0
 [v0.4.0]: https://github.com/bioodev/ddg-cli/releases/tag/v0.4.0

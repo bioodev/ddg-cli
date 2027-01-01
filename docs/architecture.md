@@ -1,8 +1,7 @@
 # Arquitectura
 
-Estado actual: v0.7.1 publicada, más `read`, `-content`, `-find`, `-q` y `-camoufox` en la rama
-`feat/lectura-de-contenido`, sin publicar. Es un binario único en Go, sin servidor ni estado
-persistente.
+Estado actual: v0.8.0, con `read`, `-content`, `-find`, `-q` y `-camoufox`. Es un binario único en
+Go, sin servidor ni estado persistente.
 
 ![Arquitectura de ddg-cli](img/arquitectura.svg)
 

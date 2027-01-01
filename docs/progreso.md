@@ -44,14 +44,14 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 `-d "go.dev pkg.go.dev"` solo devuelve esos dominios; `-df y` trae contenido del
 último año; `-g`/`-G` filtran y siguen paginando hasta llenar el cupo.
 
-## Corregido en `fix/falso-bloqueo-y-ayuda` (commits locales, sin publicar)
+## Corregido antes de v0.8.0
 
 - Detección de bloqueos sobre el título y el texto visible, no sobre los primeros 1.500 bytes del
   HTML crudo: un `recaptcha` en `<head>` ya no marca una página legítima como bloqueada.
 - `-h`, `-help` y `--help` salen con `0` y la ayuda, sin búsqueda.
 - `read -u URL` da un error de uso que nombra `read` y `-u`, sin mencionar `-content`.
 
-## En curso: lectura de contenido (rama `feat/lectura-de-contenido`, sin publicar)
+## Publicado en v0.8.0: lectura de contenido
 
 - Diseño en `docs/plans/2027-01-01-plan-lectura-de-contenido.md`, decisión en ADR 0003.
   El plan está implementado; no publicado todavía, sin número de versión asignado.
@@ -60,20 +60,18 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
   extracción con `go-trafilatura`, escalado a `lightpanda` con su HTML por el mismo extractor,
   `camoufox-cli` opcional), bloqueos 202/403/429/503 sin contenido, direcciones privadas
   bloqueadas en los resultados de búsqueda, `Accept-Language`.
-- Documentación y skill actualizadas a este comportamiento. Pendiente en los diagramas Trama
-  (ver abajo).
+- Verificado con binarios reales el 2027-01-01: `lightpanda` (incluido `--block-private-networks`)
+  y las órdenes `open`, `text body` y `close` de `camoufox-cli`.
 
-### Pendiente antes de publicar
+### Pendiente
 
-1. Decidir la versión y escribir la entrada de release en `CHANGELOG.md` (hoy en `Unreleased`).
-2. Regenerar los diagramas Trama (`arquitectura`, `flujo-busqueda`, `flujo-agente`): no muestran
-   `read` ni `-content`, y el de arquitectura repite la cifra de casos de prueba que ya no cuadra.
-3. Comprobar `lightpanda` y `camoufox-cli` con binarios reales: hoy las pruebas usan
-   dobles; la opción `--block-private-networks` de `lightpanda` y el comando `text body` de
-   `camoufox-cli` no se han verificado contra las versiones instaladas.
+1. Regenerar los diagramas Trama (`arquitectura`, `flujo-busqueda`, `flujo-agente`): no muestran
+   `read` ni `-content`, y el de arquitectura repite una cifra de casos de prueba que ya no cuadra.
 
 ### Gaps conocidos (comportamiento actual, sin corregir)
 
+- El texto que devuelve `camoufox-cli` no pasa por el extractor: puede traer CSS y navegación.
+- Los encabezados de algunos sitios (p. ej. `pkg.go.dev`) conservan anclas `[¶](#…)`.
 - `read` con una URL que no dio contenido (`-find` sin coincidencias, o casi vacía sin navegador)
   sale con exit `0` porque la página lleva `via`.
 - `-camoufox` sin `camoufox-cli` instalado: el `error` de la página solo menciona `lightpanda`.
@@ -119,8 +117,7 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Siguiente acción
 
-Cerrar los pendientes antes de publicar (arriba) y decidir si los gaps de la lectura se corrigen
-antes de la release. Después, avanzar con la idea del filtro de prompt injection (ver Ideas).
+Usar v0.8.0 y anotar páginas que salgan sucias, vacías o mal marcadas como bloqueadas.
 
 ## Ideas (pendiente)
 

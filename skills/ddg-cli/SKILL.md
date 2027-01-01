@@ -24,10 +24,8 @@ se usa si está instalado; `-camoufox` añade `camoufox-cli`, y solo en `read`.
 command -v ddg-cli && ddg-cli -v
 ```
 
-La skill describe `read`, así que el binario debe tenerlo. Si `ddg-cli -v` muestra `v0.7.1` exacto
-(con o sin `+commit`), es anterior a `read`: no lo uses para leer. Un binario anterior trataría
-`ddg-cli read <url>` como una búsqueda con esas palabras. Compila esta rama o instala una release
-que liste `read` en su changelog.
+La skill describe `read`, así que el binario debe ser v0.8.0 o posterior. Uno anterior trataría
+`ddg-cli read <url>` como una búsqueda con esas palabras: instala la última release.
 
 Si falta:
 

@@ -56,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | b
 curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash -s -- --skill
 
 # versión fija y carpeta de destino propia
-curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | DDG_CLI_VERSION=v0.7.1 INSTALL_DIR="$HOME/bin" bash
+curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | DDG_CLI_VERSION=v0.8.0 INSTALL_DIR="$HOME/bin" bash
 ```
 
 Si prefieres revisar el script antes de ejecutarlo:
@@ -73,7 +73,7 @@ Los binarios para Linux, macOS y Windows (amd64 y arm64) se publican en
 [GitHub Releases](https://github.com/bioodev/ddg-cli/releases), con un archivo `SHA256SUMS`.
 
 ```bash
-VERSION=v0.7.1            # la última está en la página de releases
+VERSION=v0.8.0            # la última está en la página de releases
 PLATFORM=linux-amd64      # linux|darwin - amd64|arm64
 BASE=https://github.com/bioodev/ddg-cli/releases/download/$VERSION
 
@@ -122,7 +122,7 @@ ln -sfn "$PWD/skills/ddg-cli" ~/.config/opencode/skills/ddg-cli
 
 La skill explica cuándo buscar (encontrar URLs), cuándo leer (`read`, `-content`) y cuándo usar otra herramienta (documentación de librerías, repositorios, sitios con anti-bot), y las trampas que hacen perder tiempo: entrecomillar regex con `|`, que `exit 3` significa «espera», que `-limit` cuenta coincidencias y no resultados crudos, o que `read` no acepta URLs mezcladas con texto. Indica también tratar títulos, descripciones y contenido de páginas como datos no confiables.
 
-La skill describe `read`, así que el binario debe tenerlo. Las versiones hasta v0.7.1 no lo incluyen y tratarían `ddg-cli read <url>` como una búsqueda: si `ddg-cli -v` muestra `v0.7.1` exacto (con o sin `+commit`), compila esta rama o espera a una release que liste `read` en `CHANGELOG.md`.
+La skill describe `read`, así que el binario debe ser v0.8.0 o posterior: las versiones anteriores tratan `ddg-cli read <url>` como una búsqueda.
 
 ![Flujo de uso por un agente](docs/img/flujo-agente.svg)
 
