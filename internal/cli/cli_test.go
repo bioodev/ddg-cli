@@ -23,7 +23,7 @@ var sampleResults = []search.SearchResult{
 func render(t *testing.T, opts options, useColor bool) string {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := writeResults(&buf, sampleResults, opts, useColor); err != nil {
+	if err := writeResults(&buf, sampleResults, nil, opts, useColor); err != nil {
 		t.Fatal(err)
 	}
 	return buf.String()
@@ -351,5 +351,30 @@ func TestRunJSONAndFilters(t *testing.T) {
 func TestVersion(t *testing.T) {
 	if v := version(); !strings.HasPrefix(v, forkVersion) && !strings.HasPrefix(v, buildVersion) {
 		t.Errorf("version() = %q", v)
+	}
+}
+
+func TestRunSeveralQueriesDedupes(t *testing.T) {
+	page, err := os.ReadFile("../search/testdata/lite-golang-p1.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var queries []string
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		queries = append(queries, r.URL.Query().Get("q"))
+		w.Write(page)
+	}))
+	defer s.Close()
+	queryDelay = 0
+
+	var out, errOut bytes.Buffer
+	run([]string{"-u", "-n", "5", "uno", "-q", "dos"}, &out, &errOut,
+		func(sr *search.Searcher) { sr.Endpoint = s.URL })
+
+	if !reflect.DeepEqual(queries, []string{"uno", "dos"}) {
+		t.Fatal(queries)
+	}
+	if n := strings.Count(out.String(), "\n"); n != 5 {
+		t.Fatalf("las URLs repetidas deben salir una vez: %d", n)
 	}
 }

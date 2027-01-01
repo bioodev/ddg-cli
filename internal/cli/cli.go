@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bioodev/ddg-cli/internal/read"
 	"github.com/bioodev/ddg-cli/internal/search"
 )
 
@@ -19,6 +20,9 @@ const (
 	exitUsage   = 2
 	exitBlocked = 3
 )
+
+// queryDelay is the pause between the queries of one run.
+var queryDelay = 700 * time.Millisecond
 
 // errReported marks a usage error that has already been printed.
 var errReported = errors.New("usage error already reported")
@@ -85,12 +89,20 @@ func run(args []string, stdout, stderr io.Writer, configure func(*search.Searche
 		configure(searcher)
 	}
 
-	results, searchErr := searcher.Search(opts.queries[0], opts.limit)
+	results, searchErr := searchAll(searcher, opts)
 
 	// A later page may fail after we already have usable results. Print what
 	// we have, then report the failure, rather than discarding everything.
 	if len(results) > 0 {
-		if err := writeResults(stdout, results, opts, colorEnabled(opts)); err != nil {
+		var pages []read.Page
+		if opts.content != "" {
+			urls := make([]string, len(results))
+			for i, r := range results {
+				urls[i] = r.URL
+			}
+			pages = readPages(urls, opts, true)
+		}
+		if err := writeResults(stdout, results, pages, opts, colorEnabled(opts)); err != nil {
 			fmt.Fprintf(stderr, "error: encode JSON: %v\n", err)
 			return exitError
 		}
@@ -109,6 +121,31 @@ func run(args []string, stdout, stderr io.Writer, configure func(*search.Searche
 		fmt.Fprintln(stderr, "No results found.")
 	}
 	return exitOK
+}
+
+// searchAll runs every query in order and merges the results. Repeated URLs
+// are dropped across queries unless -no-dedupe is set.
+func searchAll(s *search.Searcher, opts options) ([]search.SearchResult, error) {
+	var all []search.SearchResult
+	seen := map[string]bool{}
+	for i, q := range opts.queries {
+		if i > 0 {
+			time.Sleep(queryDelay)
+		}
+		found, err := s.Search(q, opts.limit)
+		for _, r := range found {
+			if !opts.noDedupe && seen[r.URL] {
+				continue
+			}
+			seen[r.URL] = true
+			r.Index = len(all) + 1
+			all = append(all, r)
+		}
+		if err != nil {
+			return all, err
+		}
+	}
+	return all, nil
 }
 
 func parseFlags(args []string, output io.Writer) (options, error) {

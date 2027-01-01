@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/bioodev/ddg-cli/internal/read"
 	"github.com/bioodev/ddg-cli/internal/search"
 )
 
@@ -19,10 +20,12 @@ const (
 )
 
 // writeResults renders results in the requested format.
-func writeResults(w io.Writer, results []search.SearchResult, opts options, useColor bool) error {
+// pages, when not nil, holds the content of each result (same order) and is
+// written as an annex after the index.
+func writeResults(w io.Writer, results []search.SearchResult, pages []read.Page, opts options, useColor bool) error {
 	switch {
 	case opts.jsonOutput:
-		return writeJSON(w, results)
+		return writeJSON(w, results, pages)
 	case opts.urlsOnly:
 		for _, r := range results {
 			fmt.Fprintln(w, r.URL)
@@ -34,11 +37,31 @@ func writeResults(w io.Writer, results []search.SearchResult, opts options, useC
 	default:
 		writeFull(w, results, useColor)
 	}
+	if pages != nil {
+		writeAnnex(w, pages)
+	}
 	return nil
 }
 
-func writeJSON(w io.Writer, results []search.SearchResult) error {
-	data, err := json.MarshalIndent(results, "", "  ")
+// item is one result in JSON; the content fields are present only with -content.
+type item struct {
+	search.SearchResult
+	Content   string `json:"content,omitempty"`
+	Via       string `json:"via,omitempty"`
+	Error     string `json:"error,omitempty"`
+	Truncated bool   `json:"truncated,omitempty"`
+}
+
+func writeJSON(w io.Writer, results []search.SearchResult, pages []read.Page) error {
+	items := make([]item, len(results))
+	for i, r := range results {
+		items[i] = item{SearchResult: r}
+		if pages != nil {
+			p := pages[i]
+			items[i].Content, items[i].Via, items[i].Error, items[i].Truncated = p.Content, p.Via, p.Error, p.Truncated
+		}
+	}
+	data, err := json.MarshalIndent(items, "", "  ")
 	if err != nil {
 		return err
 	}
