@@ -273,6 +273,9 @@ func parseFlags(args []string, output io.Writer) (options, error) {
 		return opts, errors.New("read takes only http or https URLs; read each URL separately or search without URLs")
 	}
 	if len(args) > 1 && args[0] == "read" && allURLs(args[1:]) {
+		if opts.urlsOnly {
+			return opts, errors.New("read does not take -u: read prints each page's text, and -u only prints search result URLs; drop -u, or use ddg-cli -u QUERY to list URLs")
+		}
 		opts.readURLs = args[1:]
 		if opts.content == "" {
 			opts.content = "short"

@@ -48,3 +48,16 @@ func TestReadMixedArgsIsUsageError(t *testing.T) {
 		t.Fatalf("read con URLs y texto debe ser error de uso: %v", err)
 	}
 }
+
+func TestReadWithUrlsFlagIsUsageError(t *testing.T) {
+	// parseFlags only: no read or search may run. The message must name read
+	// and -u, and must not mention -content, which the user did not type.
+	_, err := parseFlags([]string{"read", "-u", "https://go.dev/blog/context"}, &bytes.Buffer{})
+	if err == nil {
+		t.Fatal("read -u debe ser error de uso")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "read") || !strings.Contains(msg, "-u") || strings.Contains(msg, "-content") {
+		t.Fatalf("mensaje poco claro: %q", msg)
+	}
+}
