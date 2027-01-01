@@ -116,10 +116,9 @@ ddg-cli "golang generics" -since 2022-01-01 -until 2022-12-31
   No reintentes ese sitio: pide no leerla.
 - **PDF y otros binarios por URL no se extraen** (`unsupported content type`). Descárgalos y
   conviértelos con `anydoc`.
-- **`-u` no se combina con `-content` ni `-find`** (exit `2`).
+- **`-u` no se combina con `-content` ni `-find`** (exit `2`). `read -u URL` también sale con `2`: `read` devuelve texto de páginas; `-u` solo lista URLs de búsqueda.
 - **`-camoufox` no hace nada en la búsqueda.** Solo aplica a `read`.
-- **`-h` no muestra ayuda:** se busca como consulta. La lista de opciones sale con `ddg-cli`
-  sin argumentos (exit `2`).
+- **`-h`, `-help` y `--help`** muestran la ayuda con exit `0`, sin buscar ni hacer peticiones.
 - **`-limit` cuenta coincidencias, no resultados crudos.** Con filtros activos
   el CLI sigue paginando, y cada página extra cuesta ~0,7 s. Una consulta muy
   filtrada es lenta por diseño, no por bug.
@@ -161,5 +160,5 @@ para redescubrir lo que ya tienes es el error más común.
 | --- | --- |
 | `0` | Éxito, incluido «sin resultados». En `read`, al menos una página dio contenido; revisa el `error` de cada una |
 | `1` | Error de red o de parseo. En `read`, ninguna página se leyó y no hubo bloqueo (URL no permitida, `robots.txt`, tipo no soportado) |
-| `2` | Error de uso: flag o fecha inválida, `read` mezclado con texto, `-u` con `-content` o `-find` |
+| `2` | Error de uso: flag o fecha inválida, `read` mezclado con texto, `-u` con `-content` o `-find`, `read -u` |
 | `3` | Challenge anti-bot, 403 o 429 en la búsqueda: esperar y reintentar. En `read`, ninguna página se leyó y alguna estaba bloqueada (también 202 y 503) |

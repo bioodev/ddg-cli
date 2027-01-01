@@ -220,7 +220,7 @@ La búsqueda envía `Accept-Language` según `-region`. Un 403 o un 429 de DuckD
 | `-q` | Consulta adicional; se puede repetir | |
 | `-version` | Muestra la versión (`-v`) | |
 
-Sin consulta ni URLs, `ddg-cli` imprime esta lista y sale con `2`. `-h` no es un flag: se toma como parte de la consulta y lanza una búsqueda (ver [Límites](#límites)).
+Sin consulta ni URLs, `ddg-cli` imprime esta lista y sale con `2`. `-h`, `-help` y `--help` imprimen la misma ayuda y salen con `0`, sin ninguna petición de red.
 
 ## Lectura de contenido
 
@@ -245,8 +245,10 @@ ddg-cli -q "golang context" -q "go cancel" -n 5 -u             # varias consulta
   se extrae dentro del binario (`go-trafilatura`) y se convierte a Markdown. JSON y XML se devuelven
   sin extraer. PDF y otros binarios no se leen: la página trae `unsupported content type`.
 - Los avisos de bloqueo nunca se devuelven como contenido. Se detectan por marcadores de texto
-  (`captcha`, `access denied`, `just a moment...`, …) en un Markdown o texto corto, o en los primeros
-  1.500 bytes de una respuesta HTML. JSON y XML no se revisan.
+  (`captcha`, `access denied`, `just a moment...`, …) en lo que vería un lector: el título y el texto
+  visible de una respuesta HTML (sin scripts, estilos ni atributos), o un Markdown o texto corto.
+  Solo cuentan los textos cortos, así que un artículo largo que menciona captchas no se descarta.
+  JSON y XML no se revisan.
 - Una respuesta HTML cuyo texto extraído tiene menos de 200 caracteres se considera casi vacía.
 - `robots.txt` sigue RFC 9309: comodines `*` y `$` final, la ruta se compara con su query, un grupo
   `ddg-cli` (sin distinguir mayúsculas) tiene prioridad sobre `*`, los grupos del mismo agente se
@@ -273,7 +275,8 @@ ddg-cli -q "golang context" -q "go cancel" -n 5 -u             # varias consulta
   `blocked`. `via` es `markdown`, `extracted`, `text`, `lightpanda` o `camoufox`. La búsqueda añade
   `index`, `title` y `description` a cada resultado, sin `blocked`: una página bloqueada sale con su
   `error`.
-- `-u` no se combina con `-content` ni con `-find` (exit `2`), tampoco en `read`.
+- `-u` no se combina con `-content` ni con `-find` (exit `2`), tampoco en `read`. `read -u URL` también
+  es error de uso (exit `2`): `read` imprime el texto de las páginas y `-u` solo imprime URLs de búsqueda.
 - Exit en `read`: `0` si al menos una página dio contenido (`via`), aunque otra falle o una lleve un
   aviso; `3` si ninguna se leyó y alguna estaba bloqueada; `1` en otro caso. En la búsqueda, el exit
   depende solo de la búsqueda: con `-content`, cada resultado trae su propio `error`.
@@ -356,7 +359,7 @@ ddg-cli "golang generics" -since 2022-01-01 -until 2022-12-31
 | --- | --- |
 | `0` | Éxito, incluido «sin resultados». En `read`, al menos una página dio contenido: revisa el `error` de cada una |
 | `1` | Error de petición o de parseo. En `read`, ninguna página se leyó y no hubo bloqueo (URL no permitida, `robots.txt`, tipo no soportado, error de red) |
-| `2` | Error de uso: flag o fecha inválida, `-content` o `-find` no válidos, `read` mezclado con texto, `-u` con `-content` o `-find` |
+| `2` | Error de uso: flag o fecha inválida, `-content` o `-find` no válidos, `read` mezclado con texto, `-u` con `-content` o `-find`, `read -u` |
 | `3` | DuckDuckGo respondió con su challenge anti-bot, 403 o 429. En `read`, ninguna página se pudo leer y alguna estaba bloqueada (también 202 y 503) |
 
 Conviene manejar el `3` en los scripts: significa «espera y reintenta», no «nada coincidió».
@@ -369,10 +372,9 @@ Conviene manejar el `3` en los scripts: significa «espera y reintenta», no «n
 - **Las consultas rápidas se bloquean.** Muchas consultas seguidas pueden activar la página anti-bot, con exit `3`. Espera un minuto y baja `-pages`.
 - **Los resultados pueden diferir de la web.** El endpoint Lite es una interfaz reducida y no devuelve exactamente lo que muestra `duckduckgo.com`.
 - **Sin relación con DuckDuckGo.** Es un cliente independiente.
-- **`-h` no es ayuda.** Se busca como consulta. La lista de opciones sale con `ddg-cli` sin argumentos (exit `2`).
 - **La lectura no ejecuta JavaScript.** Solo lo hacen `lightpanda` o `camoufox-cli`, si están instalados.
 - **No resuelve captchas ni anti-bot, y no resume.** El contenido llega tal cual, como dato externo.
-- **La detección de bloqueos es heurística.** Busca marcadores de texto: una página legítima que los contenga en sus primeros 1.500 bytes (por ejemplo, un `recaptcha` en el `<head>`) puede salir como bloqueada.
+- **La detección de bloqueos es heurística.** Busca marcadores en el texto visible de páginas cortas. Una página corta que diga, por ejemplo, «just a moment...» sale como bloqueada; un `recaptcha` en el `<head>` o un artículo largo que menciona captchas no.
 - **Límite de tamaño.** Cada respuesta se lee hasta 4 MiB y el resto se pierde sin aviso.
 - **Leer es lento con muchos resultados.** `-content` hace una petición de página por resultado (más `robots.txt`), a cuatro a la vez.
 

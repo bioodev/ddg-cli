@@ -44,6 +44,13 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 `-d "go.dev pkg.go.dev"` solo devuelve esos dominios; `-df y` trae contenido del
 último año; `-g`/`-G` filtran y siguen paginando hasta llenar el cupo.
 
+## Corregido en `fix/falso-bloqueo-y-ayuda` (commits locales, sin publicar)
+
+- Detección de bloqueos sobre el título y el texto visible, no sobre los primeros 1.500 bytes del
+  HTML crudo: un `recaptcha` en `<head>` ya no marca una página legítima como bloqueada.
+- `-h`, `-help` y `--help` salen con `0` y la ayuda, sin búsqueda.
+- `read -u URL` da un error de uso que nombra `read` y `-u`, sin mencionar `-content`.
+
 ## En curso: lectura de contenido (rama `feat/lectura-de-contenido`, sin publicar)
 
 - Diseño en `docs/plans/2027-01-01-plan-lectura-de-contenido.md`, decisión en ADR 0003.
@@ -67,18 +74,11 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ### Gaps conocidos (comportamiento actual, sin corregir)
 
-- `-h` y `-help` no son flags: se toman como consulta y lanzan una búsqueda. La ayuda sale solo
-  sin argumentos (exit `2`).
-- `read -u URL` da error de uso: `read` fija `-content short` antes de validar `-u`, y el mensaje
-  habla de `-content`.
 - `read` con una URL que no dio contenido (`-find` sin coincidencias, o casi vacía sin navegador)
   sale con exit `0` porque la página lleva `via`.
 - `-camoufox` sin `camoufox-cli` instalado: el `error` de la página solo menciona `lightpanda`.
 - `robots.txt` se pide otra vez para cada URL, sin caché; dos URLs del mismo host lo piden dos veces.
 - Las respuestas se cortan en 4 MiB sin aviso.
-- La detección de bloqueos mira los primeros 1.500 bytes del HTML crudo, con marcadores como
-  `captcha`: un `recaptcha` en el `<head>` puede marcar una página legítima como bloqueada. No se ha
-  reproducido con una página real; se dedujo leyendo `internal/read/read.go` y `text.go`.
 - Con `-content` en la búsqueda, el exit no refleja los bloqueos de las páginas y no hay prueba
   propia de ese camino (las pruebas cubren `read` y `-find`).
 

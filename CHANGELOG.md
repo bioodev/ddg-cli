@@ -37,6 +37,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   casi solo quedaba navegación). Si el HTML no da contenido, se prueba el siguiente navegador y, si
   ninguno da contenido, se mantiene el resultado de la descarga HTTP con su error. `camoufox-cli`
   sigue devolviendo texto tal cual.
+- La detección de bloqueos de `read` mira el título y el texto visible de la página, no los primeros
+  1.500 bytes del HTML crudo. Una página normal que carga reCAPTCHA en `<head>` ya no sale como
+  bloqueada; un desafío («Just a moment...») sigue detectándose. Un artículo largo que menciona
+  captchas se lee.
+- `-h`, `-help` y `--help` imprimen la ayuda y salen con `0` sin hacer ninguna petición. Antes se
+  buscaban como consulta.
+- `read -u URL` da un error de uso (exit `2`) que nombra `read` y `-u`. Antes hablaba de `-content`,
+  que el usuario no había escrito.
 
 ## [v0.7.1] - 2026-12-31
 
