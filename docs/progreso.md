@@ -21,7 +21,7 @@ historia de upstream completa. Releases propias (detalle en `CHANGELOG.md`):
   `golang.org/x/net` v0.62.0, correcciones de `--` y `WWW.` en filtros.
 - **v0.6.1** — `install.sh` (con `--skill` para instalar la skill en las carpetas de los agentes);
   la skill viaja en cada archivo de release.
-- **Reorganización** (sin publicar, en `Unreleased`): paquetes `internal/cli` e `internal/search`,
+- **v0.7.0** — reorganización: paquetes `internal/cli` e `internal/search`,
   `docs/specs/`, Makefile, CONTRIBUTING, SECURITY, Dependabot y plantillas (ADR 0002). El fork se
   mantiene de forma independiente del original, inactivo desde 2026-06-03.
 - Skill de agente en `skills/ddg-cli/`, enlazada en `~/.config/opencode/skills/ddg-cli`.
@@ -77,7 +77,7 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Siguiente acción
 
-Publicar la reorganización como v0.7.0 y avanzar con la idea del filtro de prompt injection (ver
+Avanzar con la idea del filtro de prompt injection (ver
 Ideas).
 
 ## Ideas (pendiente)

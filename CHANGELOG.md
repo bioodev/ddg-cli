@@ -3,7 +3,7 @@
 All notable changes to this fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [v0.7.0] - 2026-12-31
 
 ### Changed
 - Code moved from a flat `main` package into `internal/cli` (flags, output, version, exit codes)

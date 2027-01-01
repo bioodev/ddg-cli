@@ -55,7 +55,7 @@ curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | b
 curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash -s -- --skill
 
 # versión fija y carpeta de destino propia
-curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | DDG_CLI_VERSION=v0.6.1 INSTALL_DIR="$HOME/bin" bash
+curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | DDG_CLI_VERSION=v0.7.0 INSTALL_DIR="$HOME/bin" bash
 ```
 
 Si prefieres revisar el script antes de ejecutarlo:
@@ -72,7 +72,7 @@ Los binarios para Linux, macOS y Windows (amd64 y arm64) se publican en
 [GitHub Releases](https://github.com/bioodev/ddg-cli/releases), con un archivo `SHA256SUMS`.
 
 ```bash
-VERSION=v0.6.1            # la última está en la página de releases
+VERSION=v0.7.0            # la última está en la página de releases
 PLATFORM=linux-amd64      # linux|darwin - amd64|arm64
 BASE=https://github.com/bioodev/ddg-cli/releases/download/$VERSION
 

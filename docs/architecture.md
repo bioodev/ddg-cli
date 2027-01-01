@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado actual (v0.6.1). Es un binario único en Go, sin servidor ni estado persistente.
+Estado actual (v0.7.0). Es un binario único en Go, sin servidor ni estado persistente.
 
 ![Arquitectura de ddg-cli](img/arquitectura.svg)
 
