@@ -18,7 +18,7 @@ Dentro:
 - Filtrar por dominio, texto y fecha.
 - Fallar con claridad cuando DuckDuckGo se niega a responder.
 - Leer páginas (`read`) y añadir su contenido a los resultados (`-content`, `-find`), sin IA
-  (ADR 0003).
+  (ADR 0003). Un exit `0` no garantiza que cada página se leyera: cada resultado trae su `error`.
 
 Fuera:
 

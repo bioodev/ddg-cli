@@ -45,8 +45,10 @@ recorre sin parsear nada.
 1. `ddg-cli -u -n 10 "consulta"` para obtener candidatas.
 2. Elige una o dos por dominio y título, no todas.
 3. Lee esas con `ddg-cli read <url>` (o `-content short` en la búsqueda). Si la página
-   queda bloqueada (exit `3`) o casi vacía, prueba `ddg-cli -camoufox read <url>` o
-   `lightpanda fetch <url> --dump markdown` y reporta la limitación.
+   queda bloqueada (exit `3`) o casi vacía, el `error` de esa página dice qué falta. Si
+   `lightpanda` no está instalado, instálalo desde https://lightpanda.io. Con él instalado,
+   `ddg-cli read <url>` ya lo usa; `ddg-cli -camoufox read <url>` añade `camoufox-cli` (solo en
+   `read`, nunca en la búsqueda). Si sigue fallando, reporta la limitación.
 
 Los snippets suelen bastar para descartar, así que no leas cinco páginas a
 ciegas: sale caro en tokens y casi nunca hace falta.
@@ -87,6 +89,8 @@ ddg-cli "golang generics" -since 2022-01-01 -until 2022-12-31
   anti-bot. Espera cerca de un minuto y baja `-pages`; reintentar en bucle solo
   empeora la situación.
 - **Exit `0` con `No results found.`** es una búsqueda genuinamente vacía.
+- **Exit `0` con `-content` no garantiza que cada página se leyera.** Revisa el `error`
+  de cada resultado antes de citar su contenido.
 - **`-limit` cuenta coincidencias, no resultados crudos.** Con filtros activos
   el CLI sigue paginando, y cada página extra cuesta ~0,7 s. Una consulta muy
   filtrada es lenta por diseño, no por bug.
@@ -102,7 +106,7 @@ ddg-cli "golang generics" -since 2022-01-01 -until 2022-12-31
 | --- | --- |
 | Documentación de una librería | `ctx7` |
 | Entender un repositorio de GitHub | `deepwiki` |
-| El contenido de una página concreta | `ddg-cli read <url>`; si está bloqueada, `lightpanda` o `camoufox-cli` |
+| El contenido de una página concreta | `ddg-cli read <url>`; si está bloqueada, `lightpanda` (`camoufox-cli` con `-camoufox`) |
 | Un sitio con Cloudflare, Anubis o captcha | `camoufox-cli` |
 | Algo que ya se decidió en otra sesión | la memoria de tu agente, si tiene |
 
@@ -124,4 +128,4 @@ gastar una búsqueda para redescubrir lo que ya tienes es el error más común.
 | `0` | Éxito (incluido "sin resultados") |
 | `1` | Error de red o de parseo |
 | `2` | Error de uso: flag o fecha inválida |
-| `3` | Challenge anti-bot: esperar y reintentar |
+| `3` | Challenge anti-bot, 403 o 429: esperar y reintentar. En `read`, ninguna página se leyó y alguna estaba bloqueada |

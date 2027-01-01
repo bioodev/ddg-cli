@@ -17,7 +17,7 @@ Es un fork de [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). Conserva su d
 - Filtra por dominio (`-d`, `-x`), por regex sobre título y descripción (`-g`, `-G`) y por fecha (`-df`, `-since`, `-until`).
 - Formatos: texto, mínimo (`-m`), URLs (`-u`), markdown (`-md`) y JSON (`-j`).
 - Lee páginas (`read`) y añade su contenido a los resultados (`-content`), sin IA: ver [Lectura de contenido](#lectura-de-contenido).
-- Falla con claridad cuando DuckDuckGo responde con su challenge anti-bot (exit `3`).
+- Falla con claridad cuando DuckDuckGo responde con su challenge anti-bot, o con 403 o 429 (exit `3`).
 - Los flags funcionan antes o después de la consulta.
 
 ## Arquitectura
@@ -168,6 +168,8 @@ La idea completa: una consulta entra, salen enlaces, sin nada en medio.
 
 Los flags valen antes o después de la consulta: `ddg-cli -u "x y"` y `ddg-cli "x y" -u` hacen lo mismo. Los argumentos restantes se unen en una sola consulta.
 
+La búsqueda envía `Accept-Language` según `-region`. Un 403 o un 429 de DuckDuckGo cuenta como bloqueo (exit `3`), con `Retry-After` si llega.
+
 ## Opciones
 
 ### Búsqueda
@@ -218,11 +220,25 @@ ddg-cli -q "golang context" -q "go cancel" -n 5 -u       # varias consultas
 - `-content short|long|full` elige el tamaño (800, 4.000 o sin límite). `-find` conserva solo los
   párrafos que coinciden con la expresión regular.
 - El contenido se pide como Markdown (`Accept: text/markdown`) y, si llega HTML, se extrae dentro
-  del binario. Se respetan `robots.txt`, 429 y 403 (se reportan como bloqueo, exit `3`).
-- Si la página queda bloqueada o casi vacía y `lightpanda` está en `PATH`, se usa. `-camoufox`
-  añade `camoufox-cli`, que no se usa sin pedirlo. No se resuelven captchas.
+  del binario. Los avisos de bloqueo nunca se devuelven como contenido, tampoco en respuestas
+  `text/markdown` o `text/plain` (JSON y XML no se revisan).
+- `robots.txt` sigue RFC 9309: comodines `*` y `$` final, la ruta se compara con su query, un grupo
+  `ddg-cli` (sin distinguir mayúsculas) tiene prioridad sobre `*`, los grupos del mismo agente se
+  combinan, gana la regla más larga y en empate `Allow`. Un `robots.txt` 4xx no restringe nada;
+  5xx, 429 o un host inalcanzable impiden leer el sitio.
+- 403 y 429 se reportan como bloqueo (exit `3`), con `Retry-After` si llega.
+- Si la página queda bloqueada o casi vacía, se intenta `lightpanda` si está en `PATH`. Si no está
+  instalado, el `error` de esa página lo dice y enlaza https://lightpanda.io. `-camoufox` añade
+  `camoufox-cli`, que solo se usa en `read`, nunca en la búsqueda, y no se usa sin pedirlo.
+- En la búsqueda, las páginas leídas son direcciones que vienen de resultados, así que se bloquean
+  las direcciones privadas y de loopback: `lightpanda` recibe `--block-private-networks` y
+  `camoufox-cli` no se usa (hace su propia red). `read` con URLs del usuario no aplica ese bloqueo.
 - Con `-j` cada resultado trae `content`, `via` (`markdown`, `extracted`, `text`, `lightpanda`,
   `camoufox`), `error` y `truncated`.
+- `read` con URLs y texto mezclados es un error de uso (exit `2`). `read the docs` sigue siendo una
+  búsqueda.
+- Exit `0` con `-content` no significa que todas las páginas se leyeran: cada resultado trae su
+  propio `error`. En `read`, el exit `0` exige al menos una página leída; en la búsqueda, el exit depende solo de la búsqueda.
 
 ## Formatos de salida
 
@@ -301,7 +317,7 @@ ddg-cli "golang generics" -since 2022-01-01 -until 2022-12-31
 | `0` | Éxito, incluido «sin resultados» |
 | `1` | Error de petición o de parseo |
 | `2` | Error de uso |
-| `3` | DuckDuckGo respondió con su challenge anti-bot |
+| `3` | DuckDuckGo respondió con su challenge anti-bot, 403 o 429; en `read`, ninguna página se pudo leer y alguna estaba bloqueada |
 
 Conviene manejar el `3` en los scripts: significa «espera y reintenta», no «nada coincidió».
 

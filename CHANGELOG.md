@@ -9,7 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `ddg-cli read [-content short|long|full] URL...`: lee páginas y devuelve su contenido como
   Markdown (ADR 0003). Sin IA. Pide `Accept: text/markdown`, extrae HTML dentro del binario y
   escala a `lightpanda` (o a `camoufox-cli` con `-camoufox`) solo si la página queda bloqueada o
-  casi vacía. Respeta `robots.txt`.
+  casi vacía. Respeta `robots.txt` según RFC 9309 (comodines `*` y `$`, grupo `ddg-cli`, 4xx permite,
+  5xx y 429 bloquean). Un aviso de bloqueo nunca se devuelve como contenido. Sin `lightpanda`, el
+  error de la página indica cómo instalarlo. `read` con URLs y texto mezclados sale con `2`. Exit
+  `0` no garantiza que cada página se leyera: revisa el `error` de cada una.
 - `-content short|long|full` en la búsqueda: anexo con el contenido de cada resultado bajo su
   número (o campos `content`, `via`, `error`, `truncated` en JSON). Presets de 800, 4.000 y sin
   límite caracteres.
@@ -24,6 +27,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - HTTP 403 y 429 de DuckDuckGo se reportan como bloqueo (exit `3`), con `Retry-After` si llega.
 - La búsqueda envía `Accept-Language` según la región (`-r`).
+- Con `-content`, las páginas leídas son direcciones de resultados: se bloquean las privadas y de
+  loopback, `lightpanda` recibe `--block-private-networks` y `camoufox-cli` no se usa en la búsqueda.
 
 ## [v0.7.1] - 2026-12-31
 
