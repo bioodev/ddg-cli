@@ -1,7 +1,46 @@
 package read
 
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"time"
+)
+
 // Browser renders a page with an external program.
 type Browser struct {
 	Name string
 	Dump func(url string) (string, error)
+}
+
+const browserTimeout = 45 * time.Second
+
+// Installed returns the browsers available in PATH. camoufox-cli is only used
+// when asked for.
+func Installed(camoufox bool) []Browser {
+	var out []Browser
+	if path, err := exec.LookPath("lightpanda"); err == nil {
+		out = append(out, Browser{Name: "lightpanda", Dump: func(u string) (string, error) {
+			return runTool(path, "fetch", u, "--dump", "markdown")
+		}})
+	}
+	if path, err := exec.LookPath("camoufox-cli"); err == nil && camoufox {
+		out = append(out, Browser{Name: "camoufox", Dump: func(u string) (string, error) {
+			session := fmt.Sprintf("ddg-cli-%d-%d", os.Getpid(), time.Now().UnixNano())
+			defer runTool(path, "--session", session, "close")
+			if _, err := runTool(path, "--session", session, "open", u); err != nil {
+				return "", err
+			}
+			return runTool(path, "--session", session, "text", "body")
+		}})
+	}
+	return out
+}
+
+func runTool(path string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), browserTimeout)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, path, args...).Output()
+	return string(out), err
 }

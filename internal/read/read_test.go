@@ -22,6 +22,9 @@ func site(t *testing.T) *httptest.Server {
 		case "/html":
 			w.Header().Set("Content-Type", "text/html")
 			w.Write([]byte("<html><body><article><h1>T</h1><p>" + long + "</p></article></body></html>"))
+		case "/poco":
+			w.Header().Set("Content-Type", "text/html")
+			w.Write([]byte("<html><body><div id=app></div></body></html>"))
 		case "/blocked":
 			w.Header().Set("Retry-After", "30")
 			w.WriteHeader(429)
