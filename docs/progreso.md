@@ -1,4 +1,4 @@
-# Progreso — 2026-12-31
+# Progreso — 2027-01-01
 
 ## Objetivo
 
@@ -16,7 +16,7 @@ historia de upstream completa. Releases propias (detalle en `CHANGELOG.md`):
 - **v0.4.0** — filtros de resultado: `-d`, `-x`, `-g`, `-G`, aplicados antes del
   conteo para que `-limit` cuente coincidencias.
 - **v0.5.0** — filtro por fecha: `-df`, `-since`, `-until`.
-- **v0.6.0** — 114 pruebas sin red (fixtures en `internal/search/testdata/`), CI y OSV-Scanner en
+- **v0.6.0** — pruebas sin red (fixtures en `internal/search/testdata/`), CI y OSV-Scanner en
   GitHub Actions, release con `SHA256SUMS` y notas desde `CHANGELOG.md`,
   `golang.org/x/net` v0.62.0, correcciones de `--` y `WWW.` en filtros.
 - **v0.6.1** — `install.sh` (con `--skill` para instalar la skill en las carpetas de los agentes);
@@ -36,8 +36,8 @@ Binario instalado en `~/.local/bin/ddg-cli`.
 ```bash
 go vet ./...        # OK
 gofmt -l .          # sin archivos por formatear
-go test -race ./... # 114 pruebas, cobertura ~93 %
-gitleaks detect     # 0 hallazgos en historial y en árbol
+go test ./...       # 52 funciones de prueba, 150 resultados con subpruebas; cobertura total 88 %
+gitleaks detect     # 0 hallazgos en historial y en árbol (última revisión registrada, antes de la lectura)
 ```
 
 Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
@@ -47,9 +47,40 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 ## En curso: lectura de contenido (rama `feat/lectura-de-contenido`, sin publicar)
 
 - Diseño en `docs/plans/2027-01-01-plan-lectura-de-contenido.md`, decisión en ADR 0003.
-- Implementado: `read`, `-content`, `-find`, `-q` repetible, `internal/read` (descarga, `robots.txt`,
-  extracción, escalado opcional a `lightpanda`/`camoufox-cli`), 429/403 como bloqueo,
-  `Accept-Language`.
+  El plan está implementado; no publicado todavía, sin número de versión asignado.
+- Implementado: `read URL...` (paralelo, hasta cuatro a la vez), `-content short|long|full`,
+  `-find`, `-q` repetible, `-camoufox`, `internal/read` (descarga, `robots.txt` RFC 9309,
+  extracción con `go-trafilatura`, escalado a `lightpanda` con su HTML por el mismo extractor,
+  `camoufox-cli` opcional), bloqueos 202/403/429/503 sin contenido, direcciones privadas
+  bloqueadas en los resultados de búsqueda, `Accept-Language`.
+- Documentación y skill actualizadas a este comportamiento. Pendiente en los diagramas Trama
+  (ver abajo).
+
+### Pendiente antes de publicar
+
+1. Decidir la versión y escribir la entrada de release en `CHANGELOG.md` (hoy en `Unreleased`).
+2. Regenerar los diagramas Trama (`arquitectura`, `flujo-busqueda`, `flujo-agente`): no muestran
+   `read` ni `-content`, y el de arquitectura repite la cifra de casos de prueba que ya no cuadra.
+3. Comprobar `lightpanda` y `camoufox-cli` con binarios reales: hoy las pruebas usan
+   dobles; la opción `--block-private-networks` de `lightpanda` y el comando `text body` de
+   `camoufox-cli` no se han verificado contra las versiones instaladas.
+
+### Gaps conocidos (comportamiento actual, sin corregir)
+
+- `-h` y `-help` no son flags: se toman como consulta y lanzan una búsqueda. La ayuda sale solo
+  sin argumentos (exit `2`).
+- `read -u URL` da error de uso: `read` fija `-content short` antes de validar `-u`, y el mensaje
+  habla de `-content`.
+- `read` con una URL que no dio contenido (`-find` sin coincidencias, o casi vacía sin navegador)
+  sale con exit `0` porque la página lleva `via`.
+- `-camoufox` sin `camoufox-cli` instalado: el `error` de la página solo menciona `lightpanda`.
+- `robots.txt` se pide otra vez para cada URL, sin caché; dos URLs del mismo host lo piden dos veces.
+- Las respuestas se cortan en 4 MiB sin aviso.
+- La detección de bloqueos mira los primeros 1.500 bytes del HTML crudo, con marcadores como
+  `captcha`: un `recaptcha` en el `<head>` puede marcar una página legítima como bloqueada. No se ha
+  reproducido con una página real; se dedujo leyendo `internal/read/read.go` y `text.go`.
+- Con `-content` en la búsqueda, el exit no refleja los bloqueos de las páginas y no hay prueba
+  propia de ese camino (las pruebas cubren `read` y `-find`).
 
 ## Pendiente
 
@@ -77,7 +108,8 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Restricciones
 
-- Sin dependencias nuevas: solo stdlib y `golang.org/x/net/html`.
+- Dependencias: stdlib y `golang.org/x/net/html` para la búsqueda; para `internal/read`, además
+  `go-trafilatura` y `html-to-markdown/v2` (ADR 0003).
 - Los selectores dependen del markup del endpoint Lite; si DuckDuckGo lo cambia,
   la herramienta se rompe hasta actualizarlos. `docs/specs/` documenta la base.
 - El cursor de paginación es indocumentado. Si se rompe, `-limit` sobre 10
@@ -87,8 +119,8 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Siguiente acción
 
-Avanzar con la idea del filtro de prompt injection (ver
-Ideas).
+Cerrar los pendientes antes de publicar (arriba) y decidir si los gaps de la lectura se corrigen
+antes de la release. Después, avanzar con la idea del filtro de prompt injection (ver Ideas).
 
 ## Ideas (pendiente)
 
@@ -97,6 +129,7 @@ Ideas).
   («ignore previous instructions», etiquetas de rol/sistema, texto oculto, instrucciones dirigidas a
   la IA), envuelva los resultados en delimitadores explícitos de «contenido externo no confiable» y
   agregue un campo `flags` por resultado en la salida JSON. Sin bloquear resultados por defecto:
-  señalar, no censurar. Documentar sus límites (es heurístico, no una garantía).
+  señalar, no censurar. Documentar sus límites (es heurístico, no una garantía). Ahora aplica
+  también al contenido de `read` y `-content`.
 - **Fixtures reales de challenge y de «sin resultados»**: hoy son páginas mínimas escritas a mano
   (`internal/search/testdata/README.md`); sustituirlas si se logra capturar las reales.

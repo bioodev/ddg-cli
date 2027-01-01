@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Un cliente de DuckDuckGo pensado para la terminal: escribes una consulta, obtienes resultados y los pasas a lo siguiente. Existe porque abrir un navegador para buscar una sola cosa es lento, y porque un pipeline de shell quiere URLs, no una página renderizada.
+Un cliente de DuckDuckGo pensado para la terminal: escribes una consulta, obtienes resultados y los pasas a lo siguiente, y, si hace falta, lees el texto de esas páginas sin salir de la shell. Existe porque abrir un navegador para buscar una sola cosa es lento, y porque un pipeline de shell quiere URLs o texto, no una página renderizada.
 
 ## Audiencia
 
@@ -35,5 +35,12 @@ Fuera:
 - **Cursor**: los campos ocultos del elemento `next_form`, incluido el token `vqd`, para pedir la página siguiente.
 - **Página de anomalía**: el challenge anti-bot de DuckDuckGo, servido con HTTP `202`.
 - **Blocked**: la condición `ErrBlocked`: un challenge, no un conjunto vacío de resultados.
+- **Página bloqueada** (`read`): respuesta 202, 403, 429 o 503, o una página con aviso anti-bot. Sale
+  con `blocked` y sin contenido.
 - **Anexo**: bloque con el contenido de cada resultado o página, bajo el mismo número del índice.
 - **Preset**: tamaño del contenido leído: `short` (800 caracteres), `long` (4.000) o `full`.
+- **Extracción**: paso que convierte HTML en Markdown dentro del binario (`go-trafilatura`).
+- **Navegador de respaldo**: `lightpanda` o `camoufox-cli`, programas externos que se llaman cuando
+  una página queda bloqueada o casi vacía.
+- **robots.txt (RFC 9309)**: reglas del sitio para robots. Un 4xx no restringe; un 5xx o un 429 impiden
+  leer el sitio.

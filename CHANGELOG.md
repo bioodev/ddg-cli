@@ -17,12 +17,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   número (o campos `content`, `via`, `error`, `truncated` en JSON). Presets de 800, 4.000 y sin
   límite caracteres.
 - `-find <regex>`: conserva solo los párrafos que coinciden (sin distinguir mayúsculas).
-- `-q <consulta>` repetible: varias consultas en una ejecución, con URLs deduplicadas.
+- `-q <consulta>` repetible: varias consultas en una ejecución, con 0,7 s de pausa entre ellas y URLs deduplicadas.
+- `-u` no se combina con `-content` ni con `-find` (exit `2`).
+- `-camoufox`: con `read`, añade `camoufox-cli` como segundo navegador de respaldo. Sin la opción no se usa.
+- `read` devuelve en JSON el campo `blocked` para las páginas bloqueadas.
 
 ### Changed
 - Dependencias nuevas: `github.com/markusmobius/go-trafilatura` v1.12.2 y
   `github.com/JohannesKaufmann/html-to-markdown/v2` v2.6.0 (solo usadas por `internal/read`).
-  Con `make build` (sin símbolos de depuración) el binario pesa 16,5 MB.
+  Con `make build` (sin símbolos de depuración) el binario pesa 16,6 MB.
 
 ### Fixed
 - HTTP 403 y 429 de DuckDuckGo se reportan como bloqueo (exit `3`), con `Retry-After` si llega.

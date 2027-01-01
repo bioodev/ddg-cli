@@ -1,16 +1,19 @@
 # Arquitectura
 
-Estado actual (v0.7.1). Es un binario único en Go, sin servidor ni estado persistente.
+Estado actual: v0.7.1 publicada, más `read`, `-content`, `-find`, `-q` y `-camoufox` en la rama
+`feat/lectura-de-contenido`, sin publicar. Es un binario único en Go, sin servidor ni estado
+persistente.
 
 ![Arquitectura de ddg-cli](img/arquitectura.svg)
 
-Fuente del diagrama: [arquitectura.trama](arquitectura.trama), generado con [Trama](https://github.com/bioodev/trama).
+Fuente del diagrama: [arquitectura.trama](arquitectura.trama), generado con [Trama](https://github.com/bioodev/trama). El diagrama aún no muestra la lectura de páginas: está pendiente de actualizar.
 
 ## Componentes
 
 ```
 main.go                  punto de entrada: os.Exit(cli.Run(...))
-internal/cli/            comando: flags, salida, versión, códigos de salida
+internal/cli/            comando: flags, salida, versión, códigos de salida, modo read
+internal/read/          lectura de páginas: descarga, robots.txt, extracción, navegadores externos
 internal/search/         buscador: HTTP, paginación, parser, filtros, fechas
 internal/search/testdata páginas reales de DuckDuckGo Lite para las pruebas
 ```
@@ -20,11 +23,15 @@ internal/search/testdata páginas reales de DuckDuckGo Lite para las pruebas
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `internal/cli/cli.go` | `Run`: parseo de flags (`splitArgs` los reordena para que valgan antes o después de la consulta), validación, construcción del `Searcher` y códigos de salida. `run` es `Run` con un gancho para las pruebas. |
-| `internal/cli/output.go` | Formatos de salida (texto, `-m`, `-u`, `-md`, `-j`) y color solo en terminal (respeta `NO_COLOR`). |
+| `internal/cli/cli.go` | `Run`: parseo de flags (`splitArgs` los reordena para que valgan antes o después de la consulta), validación, construcción del `Searcher`, desvío a `read` y códigos de salida. `run` es `Run` con un gancho para las pruebas. |
+| `internal/cli/read.go` | Subcomando `read URL...` y la lectura de los resultados de la búsqueda con `-content`: presets (`short`, `long`, `full`), `-find`, anexo y exit de `read`. |
+| `internal/cli/output.go` | Formatos de salida (texto, `-m`, `-u`, `-md`, `-j`) y color solo en terminal (respeta `NO_COLOR`). Con `-content`, añade el anexo y los campos de contenido en JSON. |
 | `internal/cli/version.go` | Versión del fork, reemplazable en el build con `-ldflags`, más el commit corto. |
+| `internal/read/read.go` | `Reader`: descarga con `Accept: text/markdown`, `User-Agent` de ddg-cli, bloqueos (202, 403, 429, 503), extracción de HTML con `go-trafilatura` y `html-to-markdown/v2`, lectura en paralelo (cuatro a la vez). Con `blockPrivate` rechaza direcciones privadas y de loopback. Un aviso de bloqueo nunca sale como contenido. |
+| `internal/read/robots.go` | `robots.txt` según RFC 9309: grupo `ddg-cli` o `*`, comodines, la regla más larga gana y `Allow` en empate. |
+| `internal/read/browser.go` | Escalado a `lightpanda` (`fetch --dump html`, HTML que pasa por el extractor; con `blockPrivate`, `--block-private-networks`) y a `camoufox-cli` (solo con `-camoufox` y fuera de la búsqueda; su texto se usa tal cual). Tiempo máximo de 45 s por navegador. |
+| `internal/read/text.go` | Utilidades de texto: limpieza de caracteres de control, detección de avisos de bloqueo, `-find` (párrafos) y truncado por palabra. |
 | `internal/search/search.go` | `Searcher`: cliente HTTP con timeout, `GET` inicial, `POST` del `next_form` con el cursor (`vqd`), pausa entre páginas y deduplicado. |
-| `internal/read/` | Lectura de páginas: descarga con `Accept: text/markdown`, extracción de HTML, `robots.txt` según RFC 9309 (`robots.go`), escalado opcional a `lightpanda`/`camoufox-cli` (`browser.go`; `lightpanda` devuelve HTML renderizado (`--dump html`) que pasa por la misma extracción que una página HTTP, `camoufox-cli` devuelve texto tal cual; con `blockPrivate` se pasa `--block-private-networks` a `lightpanda` y no se usa `camoufox-cli`), utilidades de texto (`text.go`). Lo usa `read` y `-content` en `internal/cli/read.go`. |
 | `internal/search/parse.go` | Parseo del HTML de Lite: resultados, cursor del `next_form` y detección del challenge (`ErrBlocked`, exit `3`). |
 | `internal/search/filter.go` | Filtros de resultado en cliente: dominio (`-d`, `-x`) y regex sobre título y descripción (`-g`, `-G`). Corren antes del conteo, así que `-limit` cuenta coincidencias. |
 | `internal/search/date.go` | Atajos y rangos de fecha (`-df`, `-since`, `-until`). Se envían como parámetro `df` en la primera petición; el cursor lo conserva. |
@@ -38,11 +45,20 @@ internal/search/testdata páginas reales de DuckDuckGo Lite para las pruebas
 3. Si la página es el challenge, devuelve `ErrBlocked` y el proceso sale con `3`.
 4. Los resultados pasan por los filtros y el deduplicado.
 5. Si faltan resultados y hay cursor (y quedan páginas, `-pages`), hace `POST` del `next_form` tras una pausa y repite desde el paso 2. Con filtros activos, una página sin coincidencias no detiene la búsqueda.
-6. `internal/cli` da formato y escribe en stdout.
+6. Con `-content` o `-find`, `internal/cli/read.go` lee cada URL de los resultados (ver flujo de lectura).
+7. `internal/cli` da formato y escribe en stdout.
 
 Si una página posterior falla, se devuelven los resultados ya reunidos junto con el error.
 
 Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [README](../README.md#como-skill-para-agentes)).
+
+## Flujo de una lectura
+
+1. `internal/cli` reconoce `read` con solo URL `http(s)` (o desvía a búsqueda si no hay URLs).
+2. `internal/read` consulta `robots.txt` del host para cada URL. Si prohíbe la ruta, la página sale con error y exit `1`.
+3. Pide la página con `Accept: text/markdown`. Markdown y texto se usan tal cual; HTML se extrae.
+4. Si hay bloqueo (salvo 429), o el texto extraído tiene menos de 200 caracteres, escala a `lightpanda` (y, con `-camoufox`, a `camoufox-cli`). Un navegador sin contenido deja paso al siguiente.
+5. `internal/cli` aplica `-find` y el preset (`-content`), marca `truncated` y escribe el anexo o el JSON.
 
 ## Dependencias
 
@@ -53,11 +69,11 @@ Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [R
 
 ## Pruebas
 
-114 casos offline contra páginas guardadas en `internal/search/testdata/` y un servidor `httptest` (`Searcher.Endpoint`). Nunca tocan la red. Cobertura: 95 % en `internal/cli`, 92 % en `internal/search`. `make cover` la calcula.
+52 funciones de prueba, 150 resultados con subpruebas, offline. Los fixtures de la búsqueda están en `internal/search/testdata/`; la lectura usa servidores `httptest`, y `internal/cli` apunta el `Searcher` a un servidor falso. Ninguna prueba usa la red. Cobertura medida en `e85097e`: `internal/cli` 90,0 %, `internal/read` 80,6 %, `internal/search` 92,5 %, total 88,3 %. `make cover` la calcula.
 
 ## CI y releases
 
-- `.github/workflows/ci.yml`: `go vet`, `gofmt`, `go test -race`, `govulncheck`, build y prueba de humo sin red; corre en cada push, en cada PR y una vez por semana.
+- `.github/workflows/ci.yml`: `go vet`, `gofmt`, `go test -race`, `govulncheck`, build y prueba de humo (`ddg-cli -version`) sin red; corre en cada push, en cada PR y una vez por semana.
 - `.github/workflows/osv-scanner.yml`: escaneo de dependencias con OSV. No cubre la biblioteca estándar; para eso está `govulncheck`.
 - Go de compilación: la última versión estable con parches (`go-version: stable`, `check-latest: true`). `go.mod` declara solo la versión mínima para compilar (1.26.2).
 - `.github/dependabot.yml`: actualizaciones mensuales de módulos Go y de Actions.
@@ -68,3 +84,4 @@ Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [R
 
 - [ADR 0001: fork a bioodev](adr/0001-fork-bioodev.md) (en inglés).
 - [ADR 0002: estructura en paquetes internos y mantenimiento propio](adr/0002-estructura-y-mantenimiento-propio.md).
+- [ADR 0003: leer el contenido de las páginas](adr/0003-lectura-de-contenido.md).

@@ -27,14 +27,17 @@ make vuln       # govulncheck
 | Ruta | Contenido |
 | --- | --- |
 | `main.go` | Punto de entrada mínimo: llama a `cli.Run`. |
-| `internal/cli/` | Flags, formatos de salida, color, versión y códigos de salida. |
+| `internal/cli/` | Flags, formatos de salida, color, versión, códigos de salida y el subcomando `read`. |
+| `internal/read/` | Lectura de páginas: descarga, `robots.txt`, extracción, bloqueos y navegadores opcionales. |
 | `internal/search/` | Peticiones a DuckDuckGo Lite, paginación, parser HTML, detección anti-bot y filtros. |
 | `internal/search/testdata/` | Páginas reales guardadas; las pruebas nunca usan la red. |
 | `docs/` | Contexto, arquitectura, ADR, specs de endpoints y diagramas. |
 | `skills/ddg-cli/` | Skill para agentes de código. |
 
 Las reglas del scraper (paginación por `next_form`, filtros antes del conteo, exit `3` ante el
-challenge) están en [AGENTS.md](AGENTS.md). Léelas antes de tocar `internal/search/`.
+challenge) están en [AGENTS.md](AGENTS.md). Léelas antes de tocar `internal/search/`. Las de la
+lectura (`robots.txt`, bloqueos, direcciones privadas en los resultados, `camoufox-cli` solo con
+`-camoufox`) están en el mismo archivo; léelas antes de tocar `internal/read/`.
 
 ## Pull requests
 

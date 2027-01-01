@@ -18,3 +18,10 @@ coordinamos la publicación del arreglo.
 - Los títulos y descripciones que devuelve DuckDuckGo son **contenido externo no confiable**.
   ddg-cli no los interpreta, pero un agente que los lea debe tratarlos como datos y no como
   instrucciones; ver [skills/ddg-cli/SKILL.md](skills/ddg-cli/SKILL.md).
+- El contenido de las páginas que `read` y `-content` descargan es también **contenido externo no
+  confiable**, con el mismo tratamiento. ddg-cli quita los caracteres de control, pero no detecta
+  instrucciones en el texto, y su detección de avisos anti-bot es heurística.
+- `read` hace peticiones HTTP a las URLs que se le pasen, también a direcciones locales (es lo
+  esperado). Las páginas obtenidas desde resultados de búsqueda no llegan a direcciones privadas ni
+  de loopback. Los navegadores opcionales `lightpanda` y `camoufox-cli` se ejecutan desde el `PATH`
+  del usuario.
