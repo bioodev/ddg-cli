@@ -3,6 +3,12 @@
 All notable changes to this fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- `install.sh --skill` skips a skill folder it cannot write to (e.g. a broken symlink) instead of
+  aborting.
+
 ## [v0.6.1] - 2026-12-31
 
 ### Added

@@ -146,7 +146,9 @@ for dir in "${SKILL_DIRS[@]}"; do
     info "Skill: $dest es un enlace simbólico; no se modifica."
     continue
   fi
-  mkdir -p "$dest"
-  install -m 644 "$skill_src" "$dest/SKILL.md"
-  info "Skill instalada en $dest/SKILL.md"
+  if mkdir -p "$dest" 2>/dev/null && install -m 644 "$skill_src" "$dest/SKILL.md" 2>/dev/null; then
+    info "Skill instalada en $dest/SKILL.md"
+  else
+    info "Skill: no se pudo escribir en $dest; se omite."
+  fi
 done
