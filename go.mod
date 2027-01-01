@@ -2,11 +2,14 @@ module github.com/bioodev/ddg-cli
 
 go 1.26.2
 
-require golang.org/x/net v0.65.0
+require (
+	github.com/JohannesKaufmann/html-to-markdown/v2 v2.6.0
+	github.com/markusmobius/go-trafilatura v1.12.2
+	golang.org/x/net v0.65.0
+)
 
 require (
 	github.com/JohannesKaufmann/dom v0.3.2 // indirect
-	github.com/JohannesKaufmann/html-to-markdown/v2 v2.6.0 // indirect
 	github.com/RadhiFadlillah/whatlanggo v0.0.0-20240916001553-aac1f0f737fc // indirect
 	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/araddon/dateparse v0.0.0-20210429162001-6b43995a97de // indirect
@@ -21,7 +24,6 @@ require (
 	github.com/markusmobius/go-dateparser v1.2.3 // indirect
 	github.com/markusmobius/go-domdistiller v0.0.0-20240926050704-25b8d046ffb4 // indirect
 	github.com/markusmobius/go-htmldate v1.9.1 // indirect
-	github.com/markusmobius/go-trafilatura v1.12.2 // indirect
 	github.com/mattn/go-colorable v0.1.13 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
