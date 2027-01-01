@@ -8,9 +8,12 @@ import (
 	"time"
 )
 
-// Browser renders a page with an external program.
+// Browser renders a page with an external program. HTML is true when Dump
+// returns the rendered HTML, which then goes through the same extraction as a
+// plain HTTP page; otherwise Dump returns text used as it is.
 type Browser struct {
 	Name string
+	HTML bool
 	Dump func(url string) (string, error)
 }
 
@@ -26,7 +29,7 @@ func Installed(camoufox, blockPrivate bool) []Browser {
 func browsers(lookPath func(string) (string, error), camoufox, blockPrivate bool) []Browser {
 	var out []Browser
 	if path, err := lookPath("lightpanda"); err == nil {
-		out = append(out, Browser{Name: "lightpanda", Dump: func(u string) (string, error) {
+		out = append(out, Browser{Name: "lightpanda", HTML: true, Dump: func(u string) (string, error) {
 			return runTool(path, lightpandaArgs(u, blockPrivate)...)
 		}})
 	}
@@ -43,11 +46,13 @@ func browsers(lookPath func(string) (string, error), camoufox, blockPrivate bool
 	return out
 }
 
-// lightpandaArgs builds the fetch command. With blockPrivate, lightpanda
+// lightpandaArgs builds the fetch command. It dumps the rendered HTML, not
+// markdown: the markdown dump keeps site navigation, and the extractor is
+// better at telling navigation from the article. With blockPrivate, lightpanda
 // refuses private and loopback addresses after DNS resolution, including the
 // redirects it follows.
 func lightpandaArgs(u string, blockPrivate bool) []string {
-	args := []string{"fetch", u, "--dump", "markdown"}
+	args := []string{"fetch", u, "--dump", "html"}
 	if blockPrivate {
 		args = append(args, "--block-private-networks")
 	}

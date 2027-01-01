@@ -104,15 +104,33 @@ func (r *Reader) Read(raw string) Page {
 			return p
 		}
 		for _, b := range r.Browsers {
-			text, err := b.Dump(raw)
-			text = strings.TrimSpace(sanitize(text))
-			if err != nil || text == "" || looksBlocked(text) {
+			dump, err := b.Dump(raw)
+			if err != nil {
+				continue
+			}
+			text := browserText(b, dump, u)
+			if text == "" || looksBlocked(text) {
 				continue
 			}
 			return Page{URL: raw, Content: text, Via: b.Name}
 		}
+		// No browser gave content: keep the plain HTTP result, which says why.
 	}
 	return p
+}
+
+// browserText turns a browser dump into page text. Rendered HTML goes through
+// extract, the same as a plain HTTP page, and counts as nothing when extraction
+// leaves almost nothing. Text from a browser is used as it is.
+func browserText(b Browser, dump string, u *url.URL) string {
+	if !b.HTML {
+		return strings.TrimSpace(sanitize(dump))
+	}
+	text := strings.TrimSpace(sanitize(extract([]byte(dump), u)))
+	if len([]rune(text)) < minContent {
+		return ""
+	}
+	return text
 }
 
 func (r *Reader) get(target, accept string) (*http.Response, error) {

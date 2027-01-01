@@ -29,6 +29,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - La búsqueda envía `Accept-Language` según la región (`-r`).
 - Con `-content`, las páginas leídas son direcciones de resultados: se bloquean las privadas y de
   loopback, `lightpanda` recibe `--block-private-networks` y `camoufox-cli` no se usa en la búsqueda.
+- `lightpanda` en `read` pide `--dump html` y extrae el artículo con el mismo extractor que una
+  página HTTP. Antes pedía Markdown, que conservaba la navegación del sitio (con `-content short`
+  casi solo quedaba navegación). Si el HTML no da contenido, se prueba el siguiente navegador y, si
+  ninguno da contenido, se mantiene el resultado de la descarga HTTP con su error. `camoufox-cli`
+  sigue devolviendo texto tal cual.
 
 ## [v0.7.1] - 2026-12-31
 
