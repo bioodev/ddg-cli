@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    # Semanal: detecta vulnerabilidades nuevas aunque no haya commits.
+    - cron: "17 6 * * 1"
 
 permissions:
   contents: read
@@ -20,7 +23,9 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: go.mod
+          # Última versión estable con parches: los binarios incluyen la biblioteca estándar.
+          go-version: stable
+          check-latest: true
 
       - name: go vet
         run: go vet ./...
@@ -36,6 +41,9 @@ jobs:
 
       - name: Test
         run: go test -race -count=1 ./...
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
       - name: Build
         run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ddg-cli .

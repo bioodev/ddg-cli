@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado actual (v0.7.0). Es un binario único en Go, sin servidor ni estado persistente.
+Estado actual (v0.7.1). Es un binario único en Go, sin servidor ni estado persistente.
 
 ![Arquitectura de ddg-cli](img/arquitectura.svg)
 
@@ -45,7 +45,7 @@ Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [R
 
 ## Dependencias
 
-- Biblioteca estándar de Go y `golang.org/x/net/html` (v0.62.0). Agregar otra necesita justificación (ver [AGENTS.md](../AGENTS.md)).
+- Biblioteca estándar de Go y `golang.org/x/net/html` (v0.65.0). Agregar otra necesita justificación (ver [AGENTS.md](../AGENTS.md)).
 - Go 1.26.2 o superior para compilar. Sin CGO.
 - Servicio externo: `lite.duckduckgo.com/lite/`, sin API key. Los selectores dependen de su HTML; la investigación está en [specs/](specs/).
 
@@ -55,10 +55,11 @@ Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [R
 
 ## CI y releases
 
-- `.github/workflows/ci.yml`: `go vet`, `gofmt`, `go test -race`, build y prueba de humo sin red.
-- `.github/workflows/osv-scanner.yml`: escaneo de dependencias con OSV.
+- `.github/workflows/ci.yml`: `go vet`, `gofmt`, `go test -race`, `govulncheck`, build y prueba de humo sin red; corre en cada push, en cada PR y una vez por semana.
+- `.github/workflows/osv-scanner.yml`: escaneo de dependencias con OSV. No cubre la biblioteca estándar; para eso está `govulncheck`.
+- Go de compilación: la última versión estable con parches (`go-version: stable`, `check-latest: true`). `go.mod` declara solo la versión mínima para compilar (1.26.2).
 - `.github/dependabot.yml`: actualizaciones mensuales de módulos Go y de Actions.
-- `.github/workflows/release.yml`: al publicar un tag, prueba, compila 6 plataformas (Linux, macOS y Windows, amd64 y arm64), publica `SHA256SUMS` e incrusta la versión (`-X github.com/bioodev/ddg-cli/internal/cli.buildVersion`); cada archivo incluye `LICENSE`, `README.md` y `skills/`; las notas salen de [CHANGELOG.md](../CHANGELOG.md).
+- `.github/workflows/release.yml`: al publicar un tag, prueba, corre `govulncheck`, compila 6 plataformas (Linux, macOS y Windows, amd64 y arm64), publica `SHA256SUMS` e incrusta la versión (`-X github.com/bioodev/ddg-cli/internal/cli.buildVersion`); cada archivo incluye `LICENSE`, `README.md` y `skills/`; las notas salen de [CHANGELOG.md](../CHANGELOG.md).
 - `install.sh`: instalador para Linux y macOS. Resuelve la última release por la redirección de `/releases/latest`, verifica `SHA256SUMS`, instala en `~/.local/bin` y, con `--skill`, copia la skill en las carpetas de skills de los agentes detectados (no pisa enlaces simbólicos). ShellCheck lo revisa en CI.
 
 ## Decisiones

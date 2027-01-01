@@ -31,6 +31,7 @@ make                      # lint + tests + build into bin/ddg-cli
 make lint                 # go vet and gofmt
 make race                 # tests with the race detector, no network
 make cover                # coverage
+make vuln                 # govulncheck (modules and standard library)
 go run . -n 5 "consulta"  # run without building
 ```
 

@@ -7,7 +7,7 @@ import (
 
 // forkVersion is this fork's own version. buildVersion can override it at
 // build time with -ldflags "-X github.com/bioodev/ddg-cli/internal/cli.buildVersion=v1.0.0".
-const forkVersion = "v0.7.0"
+const forkVersion = "v0.7.1"
 
 var buildVersion string
 

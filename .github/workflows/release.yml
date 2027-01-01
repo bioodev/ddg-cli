@@ -19,13 +19,18 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: go.mod
+          # Última versión estable con parches: los binarios incluyen la biblioteca estándar.
+          go-version: stable
+          check-latest: true
 
       - name: go vet
         run: go vet ./...
 
       - name: Test
         run: go test -race -count=1 ./...
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   build:
     name: Build ${{ matrix.goos }}-${{ matrix.goarch }}
@@ -49,7 +54,9 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: go.mod
+          # Última versión estable con parches: los binarios incluyen la biblioteca estándar.
+          go-version: stable
+          check-latest: true
 
       - name: Build and package
         env:

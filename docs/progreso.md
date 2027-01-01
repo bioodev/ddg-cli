@@ -24,6 +24,9 @@ historia de upstream completa. Releases propias (detalle en `CHANGELOG.md`):
 - **v0.7.0** — reorganización: paquetes `internal/cli` e `internal/search`,
   `docs/specs/`, Makefile, CONTRIBUTING, SECURITY, Dependabot y plantillas (ADR 0002). El fork se
   mantiene de forma independiente del original, inactivo desde 2026-06-03.
+- **v0.7.1** — seguridad: binarios compilados con el Go estable más reciente (antes con 1.26.2,
+  con vulnerabilidades de la biblioteca estándar), `golang.org/x/net` v0.65.0, `govulncheck` en CI
+  y release, CI semanal.
 - Skill de agente en `skills/ddg-cli/`, enlazada en `~/.config/opencode/skills/ddg-cli`.
 
 Binario instalado en `~/.local/bin/ddg-cli`.

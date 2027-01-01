@@ -3,6 +3,18 @@
 All notable changes to this fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [v0.7.1] - 2026-12-31
+
+### Security
+- Release binaries are now built with the latest patched stable Go (`go-version: stable`,
+  `check-latest: true`) instead of the minimum version in `go.mod` (1.26.2). Binaries up to v0.7.0
+  carried known standard library vulnerabilities (`net/http`, `crypto/x509`, `mime/multipart`;
+  e.g. GO-2026-6809, GO-2026-7049).
+- `golang.org/x/net` v0.62.0 → v0.65.0 (GO-2026-7051, GO-2026-7052).
+
+### Added
+- `govulncheck` in CI and in the release workflow, plus a weekly scheduled CI run; `make vuln`.
+
 ## [v0.7.0] - 2026-12-31
 
 ### Changed

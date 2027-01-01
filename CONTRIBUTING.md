@@ -19,6 +19,7 @@ make test       # pruebas offline
 make race       # con detector de carreras
 make cover      # cobertura
 make lint       # go vet y gofmt
+make vuln       # govulncheck
 ```
 
 ## Estructura
@@ -38,7 +39,7 @@ challenge) están en [AGENTS.md](AGENTS.md). Léelas antes de tocar `internal/se
 ## Pull requests
 
 1. Una rama por cambio, con pruebas que lo cubran.
-2. `make lint test` debe pasar; la CI corre además `-race`, ShellCheck y OSV-Scanner.
+2. `make lint test` debe pasar; la CI corre además `-race`, `govulncheck`, ShellCheck y OSV-Scanner.
 3. Si cambia el comportamiento, actualiza el README, `docs/` y la sección `Unreleased` de
    [CHANGELOG.md](CHANGELOG.md).
 4. Un fixture nuevo debe venir de una respuesta real de DuckDuckGo y quedar anotado en

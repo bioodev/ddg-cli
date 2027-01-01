@@ -4,7 +4,7 @@ PKG     := github.com/bioodev/ddg-cli
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X $(PKG)/internal/cli.buildVersion=$(VERSION)
 
-.PHONY: all build test race cover lint fmt shellcheck clean
+.PHONY: all build test race cover lint vuln fmt shellcheck clean
 
 all: lint test build
 
@@ -24,6 +24,9 @@ cover: ## Cobertura por paquete y reporte en coverage.out
 lint: ## go vet y gofmt
 	go vet ./...
 	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "gofmt: archivos sin formato"; exit 1; }
+
+vuln: ## Vulnerabilidades conocidas (módulos y biblioteca estándar)
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 fmt: ## Formatea el código
 	gofmt -w .
