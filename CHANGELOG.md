@@ -3,6 +3,28 @@
 All notable changes to this fork of [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- `ddg-cli read [-content short|long|full] URL...`: lee páginas y devuelve su contenido como
+  Markdown (ADR 0003). Sin IA. Pide `Accept: text/markdown`, extrae HTML dentro del binario y
+  escala a `lightpanda` (o a `camoufox-cli` con `-camoufox`) solo si la página queda bloqueada o
+  casi vacía. Respeta `robots.txt`.
+- `-content short|long|full` en la búsqueda: anexo con el contenido de cada resultado bajo su
+  número (o campos `content`, `via`, `error`, `truncated` en JSON). Presets de 800, 4.000 y sin
+  límite caracteres.
+- `-find <regex>`: conserva solo los párrafos que coinciden (sin distinguir mayúsculas).
+- `-q <consulta>` repetible: varias consultas en una ejecución, con URLs deduplicadas.
+
+### Changed
+- Dependencias nuevas: `github.com/markusmobius/go-trafilatura` v1.12.2 y
+  `github.com/JohannesKaufmann/html-to-markdown/v2` v2.6.0 (solo usadas por `internal/read`).
+  Con `make build` (sin símbolos de depuración) el binario pesa 16,5 MB.
+
+### Fixed
+- HTTP 403 y 429 de DuckDuckGo se reportan como bloqueo (exit `3`), con `Retry-After` si llega.
+- La búsqueda envía `Accept-Language` según la región (`-r`).
+
 ## [v0.7.1] - 2026-12-31
 
 ### Security

@@ -24,6 +24,7 @@ internal/search/testdata páginas reales de DuckDuckGo Lite para las pruebas
 | `internal/cli/output.go` | Formatos de salida (texto, `-m`, `-u`, `-md`, `-j`) y color solo en terminal (respeta `NO_COLOR`). |
 | `internal/cli/version.go` | Versión del fork, reemplazable en el build con `-ldflags`, más el commit corto. |
 | `internal/search/search.go` | `Searcher`: cliente HTTP con timeout, `GET` inicial, `POST` del `next_form` con el cursor (`vqd`), pausa entre páginas y deduplicado. |
+| `internal/read/` | Lectura de páginas: descarga con `Accept: text/markdown`, extracción de HTML, `robots.txt`, escalado opcional a `lightpanda`/`camoufox-cli` (`browser.go`), utilidades de texto (`text.go`). Lo usa `read` y `-content` en `internal/cli/read.go`. |
 | `internal/search/parse.go` | Parseo del HTML de Lite: resultados, cursor del `next_form` y detección del challenge (`ErrBlocked`, exit `3`). |
 | `internal/search/filter.go` | Filtros de resultado en cliente: dominio (`-d`, `-x`) y regex sobre título y descripción (`-g`, `-G`). Corren antes del conteo, así que `-limit` cuenta coincidencias. |
 | `internal/search/date.go` | Atajos y rangos de fecha (`-df`, `-since`, `-until`). Se envían como parámetro `df` en la primera petición; el cursor lo conserva. |
@@ -45,7 +46,8 @@ Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [R
 
 ## Dependencias
 
-- Biblioteca estándar de Go y `golang.org/x/net/html` (v0.65.0). Agregar otra necesita justificación (ver [AGENTS.md](../AGENTS.md)).
+- Biblioteca estándar de Go y `golang.org/x/net/html` (v0.65.0). Para `internal/read`, además `go-trafilatura` v1.12.2 y `html-to-markdown/v2` v2.6.0 ([ADR 0003](adr/0003-lectura-de-contenido.md)). Agregar otra necesita justificación (ver [AGENTS.md](../AGENTS.md)).
+- Navegadores externos opcionales, no empaquetados: `lightpanda` y `camoufox-cli` (este último solo con `-camoufox`).
 - Go 1.26.2 o superior para compilar. Sin CGO.
 - Servicio externo: `lite.duckduckgo.com/lite/`, sin API key. Los selectores dependen de su HTML; la investigación está en [specs/](specs/).
 

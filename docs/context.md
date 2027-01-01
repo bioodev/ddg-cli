@@ -17,13 +17,17 @@ Dentro:
 - Recorrer la paginación para cumplir un `-limit` mayor a una página.
 - Filtrar por dominio, texto y fecha.
 - Fallar con claridad cuando DuckDuckGo se niega a responder.
+- Leer páginas (`read`) y añadir su contenido a los resultados (`-content`, `-find`), sin IA
+  (ADR 0003).
 
 Fuera:
 
 - Resolver captchas o vencer retos anti-bot. Si DuckDuckGo sirve su página de challenge, el CLI lo informa y sale.
 - Una TUI, un paginador interactivo o un caché de resultados.
 - Otros buscadores distintos de DuckDuckGo.
-- Renderizar o resumir el contenido de las páginas: devuelve enlaces, no artículos.
+- Resumir con IA o renderizar JavaScript por cuenta propia: los navegadores (`lightpanda`,
+  `camoufox-cli`) son programas externos opcionales que se llaman solo cuando hacen falta.
+- Crawler de sitios completos, caché de páginas y servidor MCP.
 
 ## Glosario
 
@@ -31,3 +35,5 @@ Fuera:
 - **Cursor**: los campos ocultos del elemento `next_form`, incluido el token `vqd`, para pedir la página siguiente.
 - **Página de anomalía**: el challenge anti-bot de DuckDuckGo, servido con HTTP `202`.
 - **Blocked**: la condición `ErrBlocked`: un challenge, no un conjunto vacío de resultados.
+- **Anexo**: bloque con el contenido de cada resultado o página, bajo el mismo número del índice.
+- **Preset**: tamaño del contenido leído: `short` (800 caracteres), `long` (4.000) o `full`.

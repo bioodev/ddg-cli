@@ -44,6 +44,17 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 `-d "go.dev pkg.go.dev"` solo devuelve esos dominios; `-df y` trae contenido del
 último año; `-g`/`-G` filtran y siguen paginando hasta llenar el cupo.
 
+## En curso: lectura de contenido (rama `feat/lectura-de-contenido`, sin publicar)
+
+- Diseño en `docs/plans/2027-01-01-plan-lectura-de-contenido.md`, decisión en ADR 0003.
+- Implementado: `read`, `-content`, `-find`, `-q` repetible, `internal/read` (descarga, `robots.txt`,
+  extracción, escalado opcional a `lightpanda`/`camoufox-cli`), 429/403 como bloqueo,
+  `Accept-Language`.
+- Hallazgo abierto: el `robots.txt` de medium.com (regla `Disallow: /*/edit$` y similares) bloquea
+  todo el sitio para `*`, porque el parser corta las reglas con comodín en el primer `*` y queda
+  el prefijo `/`. Pendiente decidir: implementar el comodín y `$` según RFC 9309, o dejarlo
+  conservador.
+
 ## Pendiente
 
 1. ~~Publicar v0.6.0~~ — hecho el 2026-12-31: release en

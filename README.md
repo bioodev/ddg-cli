@@ -16,6 +16,7 @@ Es un fork de [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). Conserva su d
 - Busca en DuckDuckGo Lite y camina varias páginas hasta cumplir `-limit`.
 - Filtra por dominio (`-d`, `-x`), por regex sobre título y descripción (`-g`, `-G`) y por fecha (`-df`, `-since`, `-until`).
 - Formatos: texto, mínimo (`-m`), URLs (`-u`), markdown (`-md`) y JSON (`-j`).
+- Lee páginas (`read`) y añade su contenido a los resultados (`-content`), sin IA: ver [Lectura de contenido](#lectura-de-contenido).
 - Falla con claridad cuando DuckDuckGo responde con su challenge anti-bot (exit `3`).
 - Los flags funcionan antes o después de la consulta.
 
@@ -203,6 +204,25 @@ Los flags valen antes o después de la consulta: `ddg-cli -u "x y"` y `ddg-cli "
 | `-no-dedupe` | | Conserva URLs duplicadas |
 
 `ddg-cli -h` imprime la misma lista con los valores por defecto.
+
+## Lectura de contenido
+
+```bash
+ddg-cli read https://go.dev/blog/context                 # ~800 caracteres
+ddg-cli read -content full https://go.dev/blog/context   # sin límite
+ddg-cli -n 3 -content short "golang context"             # búsqueda + contenido en anexo
+ddg-cli -n 3 -find "cancel" -j "golang context" | jq '.[] | {url, via, error}'
+ddg-cli -q "golang context" -q "go cancel" -n 5 -u       # varias consultas
+```
+
+- `-content short|long|full` elige el tamaño (800, 4.000 o sin límite). `-find` conserva solo los
+  párrafos que coinciden con la expresión regular.
+- El contenido se pide como Markdown (`Accept: text/markdown`) y, si llega HTML, se extrae dentro
+  del binario. Se respetan `robots.txt`, 429 y 403 (se reportan como bloqueo, exit `3`).
+- Si la página queda bloqueada o casi vacía y `lightpanda` está en `PATH`, se usa. `-camoufox`
+  añade `camoufox-cli`, que no se usa sin pedirlo. No se resuelven captchas.
+- Con `-j` cada resultado trae `content`, `via` (`markdown`, `extracted`, `text`, `lightpanda`,
+  `camoufox`), `error` y `truncated`.
 
 ## Formatos de salida
 

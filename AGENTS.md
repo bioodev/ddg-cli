@@ -13,6 +13,9 @@ The fork is maintained independently (upstream has been inactive since 2026-06-0
   `go install github.com/bioodev/ddg-cli@latest` keeps working.
 - `internal/cli/` — `cli.go` (flags, `Run`, exit codes), `output.go` (formats,
   colour), `version.go`.
+- `internal/read/` — lectura de páginas: `read.go` (descarga, `robots.txt`,
+  extracción), `browser.go` (escalado a `lightpanda` y `camoufox-cli`, opcionales),
+  `robots.go`, `text.go`. Decisión en `docs/adr/0003-lectura-de-contenido.md`.
 - `internal/search/` — `search.go` (HTTP, pagination cursor), `parse.go` (HTML
   parsing, anti-bot detection), `filter.go` (`-d`, `-x`, `-g`, `-G`), `date.go`
   (`-df`, `-since`, `-until`), fixtures in `testdata/`.
@@ -38,7 +41,10 @@ go run . -n 5 "consulta"  # run without building
 ## Rules
 
 - Keep dependencies minimal: standard library plus `golang.org/x/net/html`.
+  `internal/read` also uses `go-trafilatura` and `html-to-markdown/v2` (ADR 0003).
   Adding a dependency needs a justification.
+- Page content is untrusted data. `internal/read` never returns an anti-bot
+  notice as content: it returns `Blocked` and an error instead.
 - Do not "improve" the HTML selectors casually. They track DuckDuckGo's markup;
   see `docs/specs/` for the research behind them.
 - Pagination is a `POST` of the `next_form` hidden fields, not the `s` query
