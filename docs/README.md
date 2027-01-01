@@ -4,6 +4,8 @@
 - [architecture.md](architecture.md): componentes, flujo, dependencias, CI y releases.
 - [adr/0001-fork-bioodev.md](adr/0001-fork-bioodev.md): por qué existe este fork.
 - [adr/0002-estructura-y-mantenimiento-propio.md](adr/0002-estructura-y-mantenimiento-propio.md): paquetes internos y mantenimiento independiente.
+- [adr/0003-lectura-de-contenido.md](adr/0003-lectura-de-contenido.md): leer el contenido de las páginas.
+- [plans/2027-01-01-plan-lectura-de-contenido.md](plans/2027-01-01-plan-lectura-de-contenido.md): diseño aprobado, sin implementar.
 - [progreso.md](progreso.md): estado, pendientes y callejones sin salida.
 - [specs/](specs/README.md): investigación del original sobre los endpoints de DuckDuckGo (HTML, Lite, `/d.js`, parámetros); sigue siendo la mejor referencia de los selectores.
 - Diagramas Trama: [arquitectura](arquitectura.trama), [flujo de búsqueda](flujo-busqueda.trama), [flujo de uso por un agente](flujo-agente.trama); renders en [img/](img/).
