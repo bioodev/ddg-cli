@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func openFixture(t *testing.T, name string) io.Reader {
@@ -325,5 +326,24 @@ func TestSearchPartialResultsOnLaterFailure(t *testing.T) {
 	}
 	if len(results) != 10 {
 		t.Errorf("results = %d, want the 10 already collected", len(results))
+	}
+}
+
+func TestSearchBlockedStatusesAndLanguage(t *testing.T) {
+	var lang string
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		lang = r.Header.Get("Accept-Language")
+		w.Header().Set("Retry-After", "60")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer s.Close()
+	sr := NewSearcher("cl-es", -1, time.Second)
+	sr.Endpoint = s.URL
+	_, err := sr.Search("x", 1)
+	if !errors.Is(err, ErrBlocked) || !strings.Contains(err.Error(), "60") {
+		t.Fatal(err)
+	}
+	if lang != "es-CL,es;q=0.9,en;q=0.8" {
+		t.Fatal(lang)
 	}
 }

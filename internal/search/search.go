@@ -191,6 +191,7 @@ func (s *Searcher) fetchNextPage(cursor url.Values) ([]SearchResult, url.Values,
 func (s *Searcher) do(req *http.Request) ([]SearchResult, url.Values, error) {
 	req.Header.Set("User-Agent", userAgent)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml")
+	req.Header.Set("Accept-Language", acceptLanguage(s.Region))
 
 	resp, err := s.Client.Do(req)
 	if err != nil {
@@ -202,9 +203,31 @@ func (s *Searcher) do(req *http.Request) ([]SearchResult, url.Values, error) {
 	if resp.StatusCode == http.StatusAccepted {
 		return nil, nil, ErrBlocked
 	}
+	// 403 and 429 are refusals to serve us, not search failures: report them
+	// as blocks, with Retry-After when the server gave one.
+	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests {
+		msg := resp.Status
+		if after := resp.Header.Get("Retry-After"); after != "" {
+			msg += ", retry after " + after
+		}
+		return nil, nil, fmt.Errorf("%w: HTTP %s", ErrBlocked, msg)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, nil, fmt.Errorf("unexpected HTTP status %s", resp.Status)
 	}
 
 	return parsePage(resp.Body)
+}
+
+// acceptLanguage turns a region such as "cl-es" into a header value.
+func acceptLanguage(region string) string {
+	country, lang, ok := strings.Cut(region, "-")
+	if !ok || country == "wt" {
+		return "en"
+	}
+	v := lang + "-" + strings.ToUpper(country) + "," + lang + ";q=0.9"
+	if lang != "en" {
+		v += ",en;q=0.8"
+	}
+	return v
 }
