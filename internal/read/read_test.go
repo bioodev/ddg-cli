@@ -67,3 +67,64 @@ func TestReadRejects(t *testing.T) {
 		t.Fatal("aceptó una dirección local")
 	}
 }
+
+func robotsServer(t *testing.T, status int, body string) *httptest.Server {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/robots.txt" {
+			w.WriteHeader(status)
+			w.Write([]byte(body))
+			return
+		}
+		w.Header().Set("Content-Type", "text/markdown")
+		w.Write([]byte("# Página\n\ncontenido"))
+	}))
+	t.Cleanup(s.Close)
+	return s
+}
+
+func TestRobotsStatus(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		want   bool // page readable
+	}{
+		{"404 permite", 404, true},
+		{"410 permite", 410, true},
+		{"200 aplica reglas", 200, true},
+		{"500 bloquea", 500, false},
+		{"503 bloquea", 503, false},
+		{"429 bloquea", 429, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := robotsServer(t, tt.status, "User-agent: *\nDisallow: /nada\n")
+			p := New(0, false).Read(s.URL + "/pagina")
+			if (p.Content != "") != tt.want {
+				t.Fatalf("%+v", p)
+			}
+			if !tt.want && !strings.Contains(p.Error, "robots.txt") {
+				t.Fatalf("el error debe nombrar robots.txt: %+v", p)
+			}
+		})
+	}
+}
+
+func TestRobotsUnreachableBlocks(t *testing.T) {
+	s := robotsServer(t, 200, "")
+	u := s.URL
+	s.Close()
+	if p := New(0, false).Read(u + "/pagina"); p.Content != "" || p.Error == "" {
+		t.Fatalf("un host inalcanzable no debe leerse: %+v", p)
+	}
+}
+
+func TestRobotsMatchesPathAndQuery(t *testing.T) {
+	s := robotsServer(t, 200, "User-agent: *\nDisallow: /*?private=\nDisallow: /*/edit$\n")
+	r := New(0, false)
+	if p := r.Read(s.URL + "/p?private=1"); p.Content != "" {
+		t.Fatalf("la consulta debe contar para robots: %+v", p)
+	}
+	if p := r.Read(s.URL + "/foo"); p.Content == "" {
+		t.Fatalf("/foo no debe bloquearse: %+v", p)
+	}
+}

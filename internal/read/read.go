@@ -94,8 +94,8 @@ func (r *Reader) Read(raw string) Page {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return Page{URL: raw, Error: "only http and https URLs"}
 	}
-	if !r.robotsAllow(u) {
-		return Page{URL: raw, Error: "disallowed by robots.txt"}
+	if reason := r.robotsBlock(u); reason != "" {
+		return Page{URL: raw, Error: reason}
 	}
 	p, escalate := r.fetch(u)
 	if escalate {
@@ -121,17 +121,31 @@ func (r *Reader) get(target, accept string) (*http.Response, error) {
 	return r.Client.Do(req)
 }
 
-func (r *Reader) robotsAllow(u *url.URL) bool {
+// robotsBlock returns why robots.txt forbids u, or "" if the page may be read.
+// Per RFC 9309 a 4xx robots.txt means no restrictions; a 5xx, a 429 or a host
+// that cannot be reached means the site must not be read.
+func (r *Reader) robotsBlock(u *url.URL) string {
+	const unavailable = "not read: robots.txt unavailable"
 	resp, err := r.get(u.Scheme+"://"+u.Host+"/robots.txt", "text/plain")
 	if err != nil {
-		return true
+		return unavailable + ": " + err.Error()
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return true
+	switch {
+	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+	case resp.StatusCode >= 400 && resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests:
+		return ""
+	default:
+		return unavailable + ": HTTP " + resp.Status
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, 512<<10))
-	return err != nil || allowed(string(b), u.EscapedPath())
+	if err != nil {
+		return unavailable + ": " + err.Error()
+	}
+	if !allowed(string(b), u.RequestURI()) {
+		return "disallowed by robots.txt"
+	}
+	return ""
 }
 
 // fetch does the plain HTTP read. The bool asks for a browser.
