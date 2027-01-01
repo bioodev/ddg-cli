@@ -66,3 +66,17 @@ func TestLightpandaArgsBlockPrivate(t *testing.T) {
 		t.Fatalf("no debe pasarse sin blockPrivate: %s", got)
 	}
 }
+
+func TestNeedsBrowserWithoutLightpandaSaysHowToInstall(t *testing.T) {
+	s := site(t)
+	r := New(0, false) // no browsers installed
+	for _, path := range []string{"/poco", "/forbidden"} {
+		p := r.Read(s.URL + path)
+		if !strings.Contains(p.Error, "lightpanda") || !strings.Contains(p.Error, "https://lightpanda.io") {
+			t.Errorf("%s debe indicar cómo instalar lightpanda: %+v", path, p)
+		}
+	}
+	if p := r.Read(s.URL + "/nada"); strings.Contains(p.Error, "lightpanda") {
+		t.Errorf("un 404 no necesita navegador: %+v", p)
+	}
+}

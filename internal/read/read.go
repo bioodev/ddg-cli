@@ -99,6 +99,10 @@ func (r *Reader) Read(raw string) Page {
 	}
 	p, escalate := r.fetch(u)
 	if escalate {
+		if len(r.Browsers) == 0 {
+			p.Error += "; needs a browser: install lightpanda to retry (https://lightpanda.io)"
+			return p
+		}
 		for _, b := range r.Browsers {
 			text, err := b.Dump(raw)
 			text = strings.TrimSpace(sanitize(text))

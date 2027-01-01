@@ -34,6 +34,8 @@ func site(t *testing.T) *httptest.Server {
 		case "/json-captcha":
 			w.Header().Set("Content-Type", "application/json")
 			w.Write([]byte(`{"captcha":"required"}`))
+		case "/forbidden":
+			w.WriteHeader(403)
 		case "/blocked":
 			w.Header().Set("Retry-After", "30")
 			w.WriteHeader(429)
