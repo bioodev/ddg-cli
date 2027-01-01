@@ -287,7 +287,7 @@ Conviene manejar el `3` en los scripts: significa «espera y reintenta», no «n
 
 ## Límites
 
-- **Hace scraping, no es una API.** DuckDuckGo puede cambiar el HTML o el cursor de paginación sin avisar. Cuando pasa, la herramienta falla hasta actualizar los selectores; [ddg-specs/](ddg-specs/) documenta en qué se apoya el scraper.
+- **Hace scraping, no es una API.** DuckDuckGo puede cambiar el HTML o el cursor de paginación sin avisar. Cuando pasa, la herramienta falla hasta actualizar los selectores; [docs/specs/](docs/specs/) documenta en qué se apoya el scraper.
 - **No hay orden por fecha.** El endpoint Lite no expone un parámetro de orden: los resultados llegan por relevancia de DuckDuckGo, no cronológicos.
 - **Las ventanas de fecha las define el motor.** DuckDuckGo decide qué cae en el rango según su índice, así que un resultado puede quedar a veces un poco fuera. Las ventanas menores a un día o relativas («las últimas tres semanas») no tienen equivalente en DuckDuckGo y se rechazan en lugar de redondearse.
 - **Las consultas rápidas se bloquean.** Muchas consultas seguidas pueden activar la página anti-bot, con exit `3`. Espera un minuto y baja `-pages`.
@@ -320,40 +320,44 @@ Si DuckDuckGo rompe el cursor, un `-limit` mayor a 10 degrada a una sola página
 ## Estructura
 
 ```
-main.go         flags, formatos de salida, color y códigos de salida
-scraper.go      HTTP, cursor de paginación y parseo del HTML
-filter.go       filtros de resultado (-d, -x, -g, -G)
-date.go         atajos y rangos de fecha (-df, -since, -until)
-*_test.go       pruebas offline
-testdata/       páginas guardadas de DuckDuckGo Lite
-ddg-specs/      investigación de endpoints (viene del original)
-skills/         skill para agentes
-docs/           contexto, arquitectura, ADR, progreso y diagramas
+main.go                    punto de entrada (go install apunta aquí)
+internal/
+  cli/                     flags, formatos de salida, color, versión y códigos de salida
+  search/                  peticiones, paginación, parser HTML, filtros y fechas
+    testdata/              páginas reales de DuckDuckGo Lite para las pruebas
+skills/ddg-cli/            skill para agentes
+docs/                      contexto, arquitectura, ADR, diagramas
+  specs/                   investigación de endpoints (viene del original)
+install.sh                 instalador para Linux y macOS
+Makefile                   build, pruebas, cobertura y lint
+.github/                   CI, OSV-Scanner, releases, Dependabot y plantillas
 ```
 
 ## Desarrollo
 
 ```bash
-go build -trimpath -ldflags "-s -w" -o ddg-cli .
-go vet ./...
-gofmt -l .            # no debe imprimir nada
+make                  # lint + pruebas + build en bin/ddg-cli
+make lint             # go vet y gofmt
+make cover            # cobertura por paquete
 go run . -n 5 "alguna consulta"
 ```
+
+Cómo proponer cambios: [CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilidades: [SECURITY.md](SECURITY.md).
 
 ## Pruebas
 
 ```bash
-go test ./...          # sin red
-go test -race ./...
+make test             # sin red
+make race             # con detector de carreras
 ```
 
-Las pruebas cubren el parser HTML, el cursor de paginación, la detección anti-bot (exit `3`), los filtros de dominio, regex y fecha, todos los formatos de salida y el parseo de flags en cualquier posición. Corren contra páginas de DuckDuckGo Lite guardadas en `testdata/` y un servidor local falso, así que nunca consultan DuckDuckGo. La CI las ejecuta junto con `go vet`, `gofmt` y un escaneo de dependencias con OSV en cada push y pull request. Las notas de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Las pruebas cubren el parser HTML, el cursor de paginación, la detección anti-bot (exit `3`), los filtros de dominio, regex y fecha, todos los formatos de salida y el parseo de flags en cualquier posición. Corren contra páginas de DuckDuckGo Lite guardadas en `internal/search/testdata/` y un servidor local falso, así que nunca consultan DuckDuckGo. La CI las ejecuta junto con `go vet`, `gofmt` y un escaneo de dependencias con OSV en cada push y pull request. Las notas de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 Las reglas que mantienen honesto al scraper están en [AGENTS.md](AGENTS.md); las decisiones detrás del fork, en [docs/](docs/README.md).
 
 ## Autoría
 
-Fork mantenido por Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)), construido con agentes de IA. Proyecto original de [kr4phy](https://github.com/kr4phy/ddg-cli).
+Fork mantenido por Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)), construido con agentes de IA. Proyecto original de [kr4phy](https://github.com/kr4phy/ddg-cli), sin cambios desde junio de 2026; este fork sigue su desarrollo de forma independiente.
 
 ## Licencia
 
@@ -361,4 +365,4 @@ Apache License 2.0. Ver [LICENSE](LICENSE). Es un fork mejorado del proyecto ori
 
 ## Agradecimientos
 
-Basado en [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). El directorio `ddg-specs/` con la investigación de endpoints viene del original.
+Basado en [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). La investigación de endpoints en `docs/specs/` viene del original.

@@ -1,0 +1,28 @@
+name: Reporte de error
+description: Algo no funciona como se espera
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Versión
+      description: Salida de `ddg-cli -version`
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Comando y salida
+      description: El comando exacto, la salida y el código de salida (`echo $?`).
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué esperabas
+  - type: input
+    id: platform
+    attributes:
+      label: Sistema y arquitectura
+      placeholder: linux-amd64, darwin-arm64, windows-amd64…

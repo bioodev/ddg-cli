@@ -8,23 +8,36 @@ Fuente del diagrama: [arquitectura.trama](arquitectura.trama), generado con [Tra
 
 ## Componentes
 
+```
+main.go                  punto de entrada: os.Exit(cli.Run(...))
+internal/cli/            comando: flags, salida, versión, códigos de salida
+internal/search/         buscador: HTTP, paginación, parser, filtros, fechas
+internal/search/testdata páginas reales de DuckDuckGo Lite para las pruebas
+```
+
+`internal/` deja el código fuera de la API pública del módulo: nada externo depende de él (ver
+[ADR 0002](adr/0002-estructura-y-mantenimiento-propio.md)).
+
 | Archivo | Responsabilidad |
 | --- | --- |
-| `main.go` | Parseo de flags (`splitArgs` los reordena para que valgan antes o después de la consulta), formateadores de salida (texto, `-m`, `-u`, `-md`, `-j`), color y códigos de salida. `run` es `main` sin `os.Exit`. |
-| `scraper.go` | `Searcher`: cliente HTTP con timeout, `GET` inicial, `POST` del `next_form` con el cursor (`vqd`), parseo del HTML de Lite, detección del challenge (`ErrBlocked`, exit `3`) y deduplicado. |
-| `filter.go` | Filtros de resultado en cliente: dominio (`-d`, `-x`) y regex sobre título y descripción (`-g`, `-G`). Corren antes del conteo, así que `-limit` cuenta coincidencias. |
-| `date.go` | Atajos y rangos de fecha (`-df`, `-since`, `-until`). Se envían como parámetro `df` en la primera petición; el cursor lo conserva. |
+| `internal/cli/cli.go` | `Run`: parseo de flags (`splitArgs` los reordena para que valgan antes o después de la consulta), validación, construcción del `Searcher` y códigos de salida. `run` es `Run` con un gancho para las pruebas. |
+| `internal/cli/output.go` | Formatos de salida (texto, `-m`, `-u`, `-md`, `-j`) y color solo en terminal (respeta `NO_COLOR`). |
+| `internal/cli/version.go` | Versión del fork, reemplazable en el build con `-ldflags`, más el commit corto. |
+| `internal/search/search.go` | `Searcher`: cliente HTTP con timeout, `GET` inicial, `POST` del `next_form` con el cursor (`vqd`), pausa entre páginas y deduplicado. |
+| `internal/search/parse.go` | Parseo del HTML de Lite: resultados, cursor del `next_form` y detección del challenge (`ErrBlocked`, exit `3`). |
+| `internal/search/filter.go` | Filtros de resultado en cliente: dominio (`-d`, `-x`) y regex sobre título y descripción (`-g`, `-G`). Corren antes del conteo, así que `-limit` cuenta coincidencias. |
+| `internal/search/date.go` | Atajos y rangos de fecha (`-df`, `-since`, `-until`). Se envían como parámetro `df` en la primera petición; el cursor lo conserva. |
 
 ## Flujo de una búsqueda
 
 ![Flujo de una búsqueda](img/flujo-busqueda.svg)
 
-1. `main.go` valida flags y construye el `Searcher`.
-2. `scraper.go` pide la primera página por `GET` y parsea resultados y cursor.
+1. `internal/cli` valida flags y construye el `Searcher`.
+2. `internal/search` pide la primera página por `GET` y parsea resultados y cursor.
 3. Si la página es el challenge, devuelve `ErrBlocked` y el proceso sale con `3`.
 4. Los resultados pasan por los filtros y el deduplicado.
 5. Si faltan resultados y hay cursor (y quedan páginas, `-pages`), hace `POST` del `next_form` tras una pausa y repite desde el paso 2. Con filtros activos, una página sin coincidencias no detiene la búsqueda.
-6. `main.go` da formato y escribe en stdout.
+6. `internal/cli` da formato y escribe en stdout.
 
 Si una página posterior falla, se devuelven los resultados ya reunidos junto con el error.
 
@@ -34,19 +47,21 @@ Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [R
 
 - Biblioteca estándar de Go y `golang.org/x/net/html` (v0.62.0). Agregar otra necesita justificación (ver [AGENTS.md](../AGENTS.md)).
 - Go 1.26.2 o superior para compilar. Sin CGO.
-- Servicio externo: `lite.duckduckgo.com/lite/`, sin API key. Los selectores dependen de su HTML; la investigación está en [ddg-specs/](../ddg-specs/).
+- Servicio externo: `lite.duckduckgo.com/lite/`, sin API key. Los selectores dependen de su HTML; la investigación está en [specs/](specs/).
 
 ## Pruebas
 
-114 casos offline contra páginas guardadas en `testdata/` y un servidor `httptest` (`Searcher.Endpoint`). Nunca tocan la red.
+114 casos offline contra páginas guardadas en `internal/search/testdata/` y un servidor `httptest` (`Searcher.Endpoint`). Nunca tocan la red. Cobertura: 95 % en `internal/cli`, 92 % en `internal/search`. `make cover` la calcula.
 
 ## CI y releases
 
 - `.github/workflows/ci.yml`: `go vet`, `gofmt`, `go test -race`, build y prueba de humo sin red.
 - `.github/workflows/osv-scanner.yml`: escaneo de dependencias con OSV.
-- `.github/workflows/release.yml`: al publicar un tag, prueba, compila 6 plataformas (Linux, macOS y Windows, amd64 y arm64), publica `SHA256SUMS` e incrusta la versión; cada archivo incluye `LICENSE`, `README.md` y `skills/`; las notas salen de [CHANGELOG.md](../CHANGELOG.md).
+- `.github/dependabot.yml`: actualizaciones mensuales de módulos Go y de Actions.
+- `.github/workflows/release.yml`: al publicar un tag, prueba, compila 6 plataformas (Linux, macOS y Windows, amd64 y arm64), publica `SHA256SUMS` e incrusta la versión (`-X github.com/bioodev/ddg-cli/internal/cli.buildVersion`); cada archivo incluye `LICENSE`, `README.md` y `skills/`; las notas salen de [CHANGELOG.md](../CHANGELOG.md).
 - `install.sh`: instalador para Linux y macOS. Resuelve la última release por la redirección de `/releases/latest`, verifica `SHA256SUMS`, instala en `~/.local/bin` y, con `--skill`, copia la skill en las carpetas de skills de los agentes detectados (no pisa enlaces simbólicos). ShellCheck lo revisa en CI.
 
 ## Decisiones
 
 - [ADR 0001: fork a bioodev](adr/0001-fork-bioodev.md) (en inglés).
+- [ADR 0002: estructura en paquetes internos y mantenimiento propio](adr/0002-estructura-y-mantenimiento-propio.md).

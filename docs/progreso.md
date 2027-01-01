@@ -16,9 +16,14 @@ historia de upstream completa. Releases propias (detalle en `CHANGELOG.md`):
 - **v0.4.0** — filtros de resultado: `-d`, `-x`, `-g`, `-G`, aplicados antes del
   conteo para que `-limit` cuente coincidencias.
 - **v0.5.0** — filtro por fecha: `-df`, `-since`, `-until`.
-- **v0.6.0** — 114 pruebas sin red (fixtures en `testdata/`), CI y OSV-Scanner en
+- **v0.6.0** — 114 pruebas sin red (fixtures en `internal/search/testdata/`), CI y OSV-Scanner en
   GitHub Actions, release con `SHA256SUMS` y notas desde `CHANGELOG.md`,
   `golang.org/x/net` v0.62.0, correcciones de `--` y `WWW.` en filtros.
+- **v0.6.1** — `install.sh` (con `--skill` para instalar la skill en las carpetas de los agentes);
+  la skill viaja en cada archivo de release.
+- **Reorganización** (sin publicar, en `Unreleased`): paquetes `internal/cli` e `internal/search`,
+  `docs/specs/`, Makefile, CONTRIBUTING, SECURITY, Dependabot y plantillas (ADR 0002). El fork se
+  mantiene de forma independiente del original, inactivo desde 2026-06-03.
 - Skill de agente en `skills/ddg-cli/`, enlazada en `~/.config/opencode/skills/ddg-cli`.
 
 Binario instalado en `~/.local/bin/ddg-cli`.
@@ -41,8 +46,9 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 1. ~~Publicar v0.6.0~~ — hecho el 2026-12-31: release en
    https://github.com/bioodev/ddg-cli/releases/tag/v0.6.0 con 6 binarios y `SHA256SUMS`,
    verificada descargando el binario de linux-amd64.
-2. **PR upstream** de los dos bugs reales (falta de timeout y paginación muerta).
-   El repo de upstream está dormido desde 2026-06-03.
+2. **PR upstream** (opcional) de los dos bugs reales (falta de timeout y paginación muerta).
+   El original está inactivo desde 2026-06-03 y el fork ya se mantiene por su cuenta (ADR 0002);
+   un PR requiere adaptar el cambio a su estructura plana.
 3. **MCP opcional** (`ddg-cli mcp`, JSON-RPC por stdio) solo si se quiere usar
    desde clientes sin shell. Descartado por ahora: un CLI ya es interfaz para
    agentes, y el skill cubre el «cuándo».
@@ -63,7 +69,7 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 - Sin dependencias nuevas: solo stdlib y `golang.org/x/net/html`.
 - Los selectores dependen del markup del endpoint Lite; si DuckDuckGo lo cambia,
-  la herramienta se rompe hasta actualizarlos. `ddg-specs/` documenta la base.
+  la herramienta se rompe hasta actualizarlos. `docs/specs/` documenta la base.
 - El cursor de paginación es indocumentado. Si se rompe, `-limit` sobre 10
   degrada a una página en vez de devolver datos incorrectos.
 - Licencia: upstream era GPL-3.0 hasta v0.2.3 y se relicenció a Apache-2.0 el
@@ -71,8 +77,8 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 
 ## Siguiente acción
 
-Proponer las mejoras al original (Pendiente 2) o avanzar con la idea del filtro de prompt
-injection (ver Ideas).
+Publicar la reorganización como v0.7.0 y avanzar con la idea del filtro de prompt injection (ver
+Ideas).
 
 ## Ideas (pendiente)
 
@@ -83,4 +89,4 @@ injection (ver Ideas).
   agregue un campo `flags` por resultado en la salida JSON. Sin bloquear resultados por defecto:
   señalar, no censurar. Documentar sus límites (es heurístico, no una garantía).
 - **Fixtures reales de challenge y de «sin resultados»**: hoy son páginas mínimas escritas a mano
-  (`testdata/README.md`); sustituirlas si se logra capturar las reales.
+  (`internal/search/testdata/README.md`); sustituirlas si se logra capturar las reales.

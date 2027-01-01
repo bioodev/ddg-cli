@@ -1,4 +1,4 @@
-package main
+package search
 
 import (
 	"strings"
@@ -35,7 +35,7 @@ func TestBuildDateFilter(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := buildDateFilter(tt.preset, tt.since, tt.until)
+			got, err := BuildDateFilter(tt.preset, tt.since, tt.until)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 					t.Fatalf("err = %v, want it to contain %q", err, tt.wantErr)

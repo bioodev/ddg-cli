@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -11,9 +11,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bioodev/ddg-cli/internal/search"
 )
 
-var sampleResults = []SearchResult{
+var sampleResults = []search.SearchResult{
 	{Index: 1, Title: "Go [lang] | home", URL: "https://go.dev/", Description: "Open source language"},
 	{Index: 2, Title: "Spec", URL: "https://go.dev/ref/spec"},
 }
@@ -109,7 +111,7 @@ func TestWriteJSONLowercaseKeys(t *testing.T) {
 		}
 	}
 
-	var back []SearchResult
+	var back []search.SearchResult
 	if err := json.Unmarshal([]byte(out), &back); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +127,7 @@ func TestParseFlags(t *testing.T) {
 		check func(t *testing.T, o options)
 	}{
 		{"consulta simple", []string{"golang"}, func(t *testing.T, o options) {
-			if o.query != "golang" || o.limit != 10 || o.pages != defaultMaxPages || o.region != "wt-wt" || o.timeout != 15*time.Second {
+			if o.query != "golang" || o.limit != 10 || o.pages != search.DefaultMaxPages || o.region != "wt-wt" || o.timeout != 15*time.Second {
 				t.Errorf("valores por defecto incorrectos: %+v", o)
 			}
 		}},
@@ -247,9 +249,9 @@ func TestSplitArgs(t *testing.T) {
 
 // serve returns a configure hook that points the Searcher at a test server
 // answering with the given status and fixture.
-func serve(t *testing.T, status int, fixture string) func(*Searcher) {
+func serve(t *testing.T, status int, fixture string) func(*search.Searcher) {
 	t.Helper()
-	data, err := os.ReadFile("testdata/" + fixture)
+	data, err := os.ReadFile("../search/testdata/" + fixture)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +260,7 @@ func serve(t *testing.T, status int, fixture string) func(*Searcher) {
 		w.Write(data)
 	}))
 	t.Cleanup(srv.Close)
-	return func(s *Searcher) {
+	return func(s *search.Searcher) {
 		s.Endpoint = srv.URL
 		s.Delay = 0
 	}
@@ -304,7 +306,7 @@ func TestRunExitCodes(t *testing.T) {
 func TestRunBlockedAfterPartialResults(t *testing.T) {
 	// Page 1 works, the pagination POST is challenged: results are printed and
 	// the exit code is still 3.
-	data, _ := os.ReadFile("testdata/lite-golang-p1.html")
+	data, _ := os.ReadFile("../search/testdata/lite-golang-p1.html")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
 			w.WriteHeader(http.StatusAccepted)
@@ -315,7 +317,7 @@ func TestRunBlockedAfterPartialResults(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	var stdout, stderr bytes.Buffer
-	code := run([]string{"-u", "-n", "20", "golang"}, &stdout, &stderr, func(s *Searcher) {
+	code := run([]string{"-u", "-n", "20", "golang"}, &stdout, &stderr, func(s *search.Searcher) {
 		s.Endpoint = srv.URL
 		s.Delay = 0
 	})
@@ -333,7 +335,7 @@ func TestRunJSONAndFilters(t *testing.T) {
 	if code != exitOK {
 		t.Fatalf("code = %d: %s", code, stderr.String())
 	}
-	var got []SearchResult
+	var got []search.SearchResult
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,4 @@
-package main
+package search
 
 import (
 	"fmt"
@@ -129,9 +129,9 @@ func parseDomainList(raw string) []string {
 	return domains
 }
 
-// buildFilter compiles the filter flags. It returns nil when nothing was asked
+// BuildFilter compiles the filter flags. It returns nil when nothing was asked
 // for, so the search loop can skip filtering entirely.
-func buildFilter(onlyDomains, excludeDomains, includePattern, excludePattern string) (*Filter, error) {
+func BuildFilter(onlyDomains, excludeDomains, includePattern, excludePattern string) (*Filter, error) {
 	filter := &Filter{
 		OnlyDomains:    parseDomainList(onlyDomains),
 		ExcludeDomains: parseDomainList(excludeDomains),

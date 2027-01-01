@@ -1,4 +1,4 @@
-package main
+package search
 
 import (
 	"fmt"
@@ -11,13 +11,13 @@ const dateLayout = "2006-01-02"
 // dateFloor is the lower bound used when -until is given without -since.
 const dateFloor = "1990-01-01"
 
-// buildDateFilter converts the date flags into the `df` value DuckDuckGo
+// BuildDateFilter converts the date flags into the `df` value DuckDuckGo
 // expects. An empty result means "no date restriction".
 //
 // Only presets and closed ranges are supported. A relative window such as
 // "the last three weeks" has no DuckDuckGo equivalent, so it is rejected
 // instead of being silently rounded to the nearest preset.
-func buildDateFilter(preset, since, until string) (string, error) {
+func BuildDateFilter(preset, since, until string) (string, error) {
 	preset = strings.TrimSpace(preset)
 	since = strings.TrimSpace(since)
 	until = strings.TrimSpace(until)

@@ -1,4 +1,4 @@
-package main
+package search
 
 import (
 	"reflect"
@@ -54,7 +54,7 @@ func TestFilterMatch(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			f, err := buildFilter(tt.only, tt.exclude, tt.include, tt.excl)
+			f, err := BuildFilter(tt.only, tt.exclude, tt.include, tt.excl)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -71,7 +71,7 @@ func TestFilterMatch(t *testing.T) {
 
 func TestBuildFilter(t *testing.T) {
 	t.Run("sin banderas devuelve nil", func(t *testing.T) {
-		f, err := buildFilter("", "", "", "")
+		f, err := BuildFilter("", "", "", "")
 		if err != nil || f != nil {
 			t.Errorf("got %v, %v; want nil, nil", f, err)
 		}
@@ -83,12 +83,12 @@ func TestBuildFilter(t *testing.T) {
 		}
 	})
 	t.Run("regex invalida -g", func(t *testing.T) {
-		if _, err := buildFilter("", "", "(", ""); err == nil {
+		if _, err := BuildFilter("", "", "(", ""); err == nil {
 			t.Error("esperaba error")
 		}
 	})
 	t.Run("regex invalida -G", func(t *testing.T) {
-		if _, err := buildFilter("", "", "", "["); err == nil {
+		if _, err := BuildFilter("", "", "", "["); err == nil {
 			t.Error("esperaba error")
 		}
 	})

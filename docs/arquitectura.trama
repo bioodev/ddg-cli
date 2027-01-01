@@ -30,18 +30,18 @@ nodo agente [clientes] 🤖 Agente de IA
   detalle: vía skill, salida JSON
   icono: robot-outline
 nodo flags [motor] 🚩 Flags
-  detalle: main.go, en cualquier posición
+  detalle: internal/cli, en cualquier posición
   icono: console
 nodo buscador [motor] 🔎 Buscador
-  detalle: scraper.go, paginación por next_form y vqd
+  detalle: internal/search, paginación por next_form y vqd
   icono: api
   columna: 2
 nodo filtros [motor] 🧹 Filtros
-  detalle: filter.go y date.go, dominio, regex, fecha
+  detalle: internal/search, dominio, regex, fecha
   icono: text-box-outline
   columna: 2
 nodo salida [externo] 🖥️ Formato y salida
-  detalle: main.go, texto, URLs, markdown, JSON a stdout
+  detalle: internal/cli, texto, URLs, markdown, JSON a stdout
   icono: monitor
 nodo lite [externo] 🦆 DuckDuckGo Lite
   detalle: GET inicial y POST por página

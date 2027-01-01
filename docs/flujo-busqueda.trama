@@ -3,7 +3,7 @@ id: ddg-cli-flujo-busqueda
 tipo: flujo
 titulo: Cómo funciona una búsqueda
 subtitulo: De los argumentos a la salida, con paginación por cursor
-fuente: scraper.go y main.go
+fuente: internal/search e internal/cli
 
 nodo inicio [inicio] ⌨️ Argumentos: GET a Lite
 nodo parseo [proceso] 🧩 Parsear resultados y cursor

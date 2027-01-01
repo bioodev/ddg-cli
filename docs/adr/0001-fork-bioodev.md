@@ -52,6 +52,8 @@ usable.
 [github.com/bioodev/ddg-cli](https://github.com/bioodev/ddg-cli) (a GitHub fork of
 kr4phy/ddg-cli) and the module path is `github.com/bioodev/ddg-cli`, so
 `go install github.com/bioodev/ddg-cli@latest` works without `GOPRIVATE`.
+Later the same day the fork became independently maintained and moved to
+internal packages; see [ADR 0002](0002-estructura-y-mantenimiento-propio.md).
 
 ## Alternatives
 

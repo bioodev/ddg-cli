@@ -1,4 +1,4 @@
-package main
+package search
 
 import (
 	"errors"
@@ -213,7 +213,7 @@ func TestSearchFilterWalksPages(t *testing.T) {
 
 	s := newTestSearcher(srv.URL)
 	// Only the second fixture page has go.dev/ref/spec and go.dev/tour.
-	f, err := buildFilter("", "", "spec|tour", "")
+	f, err := BuildFilter("", "", "spec|tour", "")
 	if err != nil {
 		t.Fatal(err)
 	}

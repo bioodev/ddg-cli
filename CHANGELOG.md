@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Code moved from a flat `main` package into `internal/cli` (flags, output, version, exit codes)
+  and `internal/search` (requests, pagination, parser, filters, dates); `main.go` is a thin entry
+  point, so `go install github.com/bioodev/ddg-cli@latest` is unchanged. Build-time version flag
+  is now `-X github.com/bioodev/ddg-cli/internal/cli.buildVersion=…`.
+- `ddg-specs/` moved to `docs/specs/`; fixtures to `internal/search/testdata/`.
+- The fork is maintained independently of the inactive upstream (ADR 0002).
+
+### Added
+- `Makefile` (build, test, race, cover, lint), `CONTRIBUTING.md`, `SECURITY.md`, Dependabot for Go
+  modules and Actions, issue and PR templates.
+
 ### Fixed
 - `install.sh --skill` skips a skill folder it cannot write to (e.g. a broken symlink) instead of
   aborting.
