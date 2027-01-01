@@ -378,3 +378,37 @@ func TestRunSeveralQueriesDedupes(t *testing.T) {
 		t.Fatalf("las URLs repetidas deben salir una vez: %d", n)
 	}
 }
+
+func TestHelpFlagsPrintHelpWithoutSearch(t *testing.T) {
+	for _, arg := range []string{"-h", "-help", "--help"} {
+		t.Run(arg, func(t *testing.T) {
+			hits := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hits++
+				w.WriteHeader(500)
+			}))
+			defer srv.Close()
+			var out, errOut bytes.Buffer
+			code := run([]string{arg}, &out, &errOut, func(s *search.Searcher) {
+				s.Endpoint = srv.URL
+				s.Delay = 0
+			})
+			if code != exitOK {
+				t.Fatalf("exit %d, quería %d: %s", code, exitOK, errOut.String())
+			}
+			if hits != 0 {
+				t.Fatalf("la ayuda no debe hacer peticiones de red (%d)", hits)
+			}
+			if !strings.Contains(errOut.String(), "Usage:") {
+				t.Fatalf("falta la ayuda: %q", errOut.String())
+			}
+		})
+	}
+}
+
+func TestSiteOperatorIsStillQuery(t *testing.T) {
+	opts, err := parseFlags([]string{"-site:example.com", "golang"}, io.Discard)
+	if err != nil || len(opts.queries) != 1 || opts.queries[0] != "-site:example.com golang" {
+		t.Fatalf("%+v %v", opts.queries, err)
+	}
+}

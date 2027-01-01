@@ -362,6 +362,12 @@ func splitArgs(args []string, takesValue map[string]bool) []string {
 		}
 
 		wantsValue, ok := takesValue[name]
+		if !ok && (name == "h" || name == "help") {
+			// The flag package answers -h and -help itself, so they are not
+			// registered flags. They must still count as flags, not as query.
+			flagsPart = append(flagsPart, arg)
+			continue
+		}
 		if !ok {
 			// Unknown flag: it belongs to the query, e.g. "-site:example.com".
 			positional = append(positional, arg)
