@@ -40,3 +40,11 @@ func TestReadIsStillASearchWord(t *testing.T) {
 		t.Fatalf("%+v %v", opts, err)
 	}
 }
+
+func TestReadMixedArgsIsUsageError(t *testing.T) {
+	// parseFlags only: a mixed read must fail before any search or read runs.
+	_, err := parseFlags([]string{"read", "https://go.dev/blog/context", "the docs"}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "read") {
+		t.Fatalf("read con URLs y texto debe ser error de uso: %v", err)
+	}
+}

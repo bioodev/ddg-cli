@@ -269,6 +269,9 @@ func parseFlags(args []string, output io.Writer) (options, error) {
 	}
 
 	args = flags.Args()
+	if len(args) > 1 && args[0] == "read" && !allURLs(args[1:]) && anyURL(args[1:]) {
+		return opts, errors.New("read takes only http or https URLs; read each URL separately or search without URLs")
+	}
 	if len(args) > 1 && args[0] == "read" && allURLs(args[1:]) {
 		opts.readURLs = args[1:]
 		if opts.content == "" {

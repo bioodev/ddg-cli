@@ -17,13 +17,26 @@ type stringList []string
 func (l *stringList) String() string     { return strings.Join(*l, ",") }
 func (l *stringList) Set(v string) error { *l = append(*l, v); return nil }
 
+func isURL(a string) bool {
+	return strings.HasPrefix(a, "http://") || strings.HasPrefix(a, "https://")
+}
+
 func allURLs(args []string) bool {
 	for _, a := range args {
-		if !strings.HasPrefix(a, "http://") && !strings.HasPrefix(a, "https://") {
+		if !isURL(a) {
 			return false
 		}
 	}
 	return true
+}
+
+func anyURL(args []string) bool {
+	for _, a := range args {
+		if isURL(a) {
+			return true
+		}
+	}
+	return false
 }
 
 // readPages fetches, filters and truncates.
