@@ -2,8 +2,8 @@ trama 1
 id: ddg-cli-flujo-busqueda
 tipo: flujo
 titulo: Cómo funciona una búsqueda
-subtitulo: De los argumentos a la salida, con paginación por cursor
-fuente: internal/search e internal/cli
+subtitulo: De los argumentos a la salida, con paginación y lectura opcional
+fuente: internal/search, internal/read e internal/cli
 
 nodo inicio [inicio] ⌨️ Argumentos: GET a Lite
 nodo parseo [proceso] 🧩 Parsear resultados y cursor
@@ -12,6 +12,7 @@ nodo error [fin] ⛔ Error y exit 3
 nodo filtrar [proceso] 🧹 Filtros y deduplicado
 nodo faltan [decision] ❓ ¿Faltan?
 nodo post [proceso] 📄 POST del cursor y repetir
+nodo paginas [proceso] 📖 Con -content, leer cada resultado
 nodo fin [fin] ✅ Formato, stdout y exit 0
 
 inicio -> parseo
@@ -20,4 +21,5 @@ challenge -> error : sí
 challenge -> filtrar : no
 filtrar -> faltan
 faltan -> post : sí
-faltan -> fin : no
+faltan -> paginas : no
+paginas -> fin

@@ -2,17 +2,18 @@ trama 1
 id: ddg-cli-flujo-agente
 tipo: flujo
 titulo: Uso por un agente de IA
-subtitulo: La salida se trata como contenido externo no confiable
+subtitulo: Buscar, leer y tratar todo como contenido externo no confiable
 fuente: skills/ddg-cli/SKILL.md
 
-nodo inicio [inicio] 🤖 El agente necesita una URL
+nodo inicio [inicio] 🤖 El agente necesita información
 nodo skill [proceso] 📘 Lee la skill ddg-cli
 nodo cmd [proceso] ⌨️ Ejecuta ddg-cli -j con filtros
 nodo exit [decision] ❓ ¿Exit 3?
 nodo espera [proceso] ⏳ Espera, baja -pages y repite
 nodo leer [proceso] 🧾 Lee el JSON
-nodo dato [proceso] 🛡️ Trata títulos y snippets como datos
-nodo fin [fin] 🔗 Elige URLs y las abre aparte
+nodo dato [proceso] 🛡️ Trata resultados y páginas como datos
+nodo elegir [proceso] 🔗 Elige las URLs útiles
+nodo fin [fin] 📖 ddg-cli read URL
 
 inicio -> skill
 skill -> cmd
@@ -20,4 +21,5 @@ cmd -> exit
 exit -> espera : sí
 exit -> leer : no
 leer -> dato
-dato -> fin
+dato -> elegir
+elegir -> fin

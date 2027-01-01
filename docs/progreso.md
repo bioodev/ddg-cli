@@ -63,11 +63,6 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 - Verificado con binarios reales el 2027-01-01: `lightpanda` (incluido `--block-private-networks`)
   y las órdenes `open`, `text body` y `close` de `camoufox-cli`.
 
-### Pendiente
-
-1. Regenerar los diagramas Trama (`arquitectura`, `flujo-busqueda`, `flujo-agente`): no muestran
-   `read` ni `-content`, y el de arquitectura repite una cifra de casos de prueba que ya no cuadra.
-
 ### Gaps conocidos (comportamiento actual, sin corregir)
 
 - El texto que devuelve `camoufox-cli` no pasa por el extractor: puede traer CSS y navegación.

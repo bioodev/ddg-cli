@@ -2,11 +2,11 @@ trama 1
 id: ddg-cli-arquitectura
 tipo: arquitectura
 titulo: ddg-cli
-subtitulo: Un binario en Go que busca en DuckDuckGo Lite y devuelve resultados que se pueden encadenar
+subtitulo: Un binario en Go que busca en DuckDuckGo Lite y lee las páginas, sin API key
 fuente: README de ddg-cli
 icono: console
 autor: bioodev
-fecha: dic 2026
+fecha: ene 2027
 
 insignia: Go | console
 insignia: sin API key | package-variant-closed
@@ -19,7 +19,7 @@ zona motor : DDG-CLI · un solo binario
   icono: package-variant-closed
   color: 2
   borde: punteado
-zona externo : DUCKDUCKGO Y SALIDA
+zona externo : WEB Y SALIDA
   icono: monitor
   color: 3
 
@@ -40,6 +40,10 @@ nodo filtros [motor] 🧹 Filtros
   detalle: internal/search, dominio, regex, fecha
   icono: text-box-outline
   columna: 2
+nodo lectura [motor] 📖 Lectura
+  detalle: internal/read, robots.txt y extracción a Markdown
+  icono: book-open-variant
+  columna: 2
 nodo salida [externo] 🖥️ Formato y salida
   detalle: internal/cli, texto, URLs, markdown, JSON a stdout
   icono: monitor
@@ -47,12 +51,18 @@ nodo lite [externo] 🦆 DuckDuckGo Lite
   detalle: GET inicial y POST por página
   icono: api
 
+nodo web [externo] 🌐 Páginas web
+  detalle: si fallan, lightpanda o camoufox-cli opcionales
+  icono: monitor
+
 persona -> flags
   ruta: 1
 agente -> flags
   ruta: 2
 flags -> buscador
 flags -> filtros
+flags -> lectura
+lectura -> web
 filtros -> salida
 buscador -> lite
   ruta: 3
@@ -60,8 +70,7 @@ buscador -> lite
 leyenda: 1 | desde una terminal
 leyenda: 2 | desde un agente
 leyenda: 3 | consulta a DuckDuckGo
-cifra: 114 | casos de prueba | tools
 cifra: 6 | plataformas | monitor
 limite: Hace scraping, DuckDuckGo puede cambiar el HTML | book-open-variant
-limite: Sin orden por fecha, solo ventanas | monitor
+limite: No resuelve captchas ni redacta resúmenes | monitor
 limite: Muchas consultas seguidas activan el challenge | database
