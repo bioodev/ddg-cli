@@ -193,13 +193,20 @@ func (r *Reader) fetch(u *url.URL) (Page, bool) {
 	}
 	p.Content = strings.TrimSpace(sanitize(p.Content))
 
-	if p.Via == "extracted" {
-		switch {
-		case looksBlocked(p.Content) || looksBlocked(string(body[:min(len(body), 1500)])):
+	// Short text can be a notice instead of the page. JSON and XML are data,
+	// so the marker check does not apply to them.
+	switch p.Via {
+	case "extracted":
+		if looksBlocked(p.Content) || looksBlocked(string(body[:min(len(body), 1500)])) {
 			return Page{URL: p.URL, Blocked: true, Error: "blocked: anti-bot notice"}, true
-		case len([]rune(p.Content)) < minContent:
+		}
+		if len([]rune(p.Content)) < minContent {
 			p.Error = "almost empty"
 			return p, true
+		}
+	case "markdown", "text":
+		if looksBlocked(p.Content) && (kind == "text/markdown" || kind == "text/plain") {
+			return Page{URL: p.URL, Blocked: true, Error: "blocked: anti-bot notice"}, true
 		}
 	}
 	return p, false

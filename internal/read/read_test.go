@@ -25,6 +25,15 @@ func site(t *testing.T) *httptest.Server {
 		case "/poco":
 			w.Header().Set("Content-Type", "text/html")
 			w.Write([]byte("<html><body><div id=app></div></body></html>"))
+		case "/md-aviso":
+			w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+			w.Write([]byte("Access denied\n\nEnable JavaScript and cookies to continue."))
+		case "/txt-aviso":
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("Just a moment..."))
+		case "/json-captcha":
+			w.Header().Set("Content-Type", "application/json")
+			w.Write([]byte(`{"captcha":"required"}`))
 		case "/blocked":
 			w.Header().Set("Retry-After", "30")
 			w.WriteHeader(429)
@@ -56,6 +65,19 @@ func TestRead(t *testing.T) {
 			!strings.Contains(p.Error, tt.err) || p.Blocked != tt.blocked {
 			t.Errorf("%s: %+v", tt.path, p)
 		}
+	}
+}
+
+func TestBlockNoticeNotContent(t *testing.T) {
+	s := site(t)
+	r := New(0, false)
+	for _, path := range []string{"/md-aviso", "/txt-aviso"} {
+		if p := r.Read(s.URL + path); p.Content != "" || !p.Blocked || !strings.Contains(p.Error, "anti-bot") {
+			t.Errorf("%s: un aviso de bloqueo no puede ser contenido: %+v", path, p)
+		}
+	}
+	if p := r.Read(s.URL + "/json-captcha"); p.Content == "" || p.Blocked {
+		t.Errorf("JSON no se revisa con marcadores: %+v", p)
 	}
 }
 
