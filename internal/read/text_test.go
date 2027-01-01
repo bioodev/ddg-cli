@@ -34,3 +34,17 @@ func TestSanitizeAndBlocked(t *testing.T) {
 		t.Fatal("un texto largo no es un aviso")
 	}
 }
+
+func TestVisibleTextIgnoresScriptsAndAttributes(t *testing.T) {
+	page := []byte(`<html><head><title>Just a moment...</title>
+<script src="https://www.google.com/recaptcha/api.js">var captcha = 1;</script>
+<style>.captcha { color: red }</style></head>
+<body data-x="captcha"><!-- captcha --><p>Hola</p></body></html>`)
+	got := strings.ToLower(visibleText(page))
+	if !strings.Contains(got, "just a moment") || !strings.Contains(got, "hola") {
+		t.Fatalf("falta texto visible: %q", got)
+	}
+	if strings.Contains(got, "captcha") || strings.Contains(got, "color") {
+		t.Fatalf("no debe incluir scripts, estilos, atributos ni comentarios: %q", got)
+	}
+}

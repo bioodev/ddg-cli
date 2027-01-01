@@ -1,9 +1,12 @@
 package read
 
 import (
+	"bytes"
 	"regexp"
 	"strings"
 	"unicode"
+
+	"golang.org/x/net/html"
 )
 
 var blockMarkers = []string{
@@ -11,8 +14,38 @@ var blockMarkers = []string{
 	"are you a robot", "captcha", "access denied", "attention required",
 }
 
-// looksBlocked reports an anti-bot notice. Only short texts qualify, so an
-// article that merely mentions captchas is not discarded.
+// visibleText returns what a reader sees of an HTML page: the title and the
+// text nodes. Scripts, styles, templates, comments and attributes are skipped,
+// so a reCAPTCHA loader in <head> does not count as a captcha notice.
+func visibleText(body []byte) string {
+	doc, err := html.Parse(bytes.NewReader(body))
+	if err != nil {
+		return ""
+	}
+	var b strings.Builder
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode {
+			switch n.Data {
+			case "script", "style", "template":
+				return
+			}
+		}
+		if n.Type == html.TextNode {
+			b.WriteString(n.Data)
+			b.WriteByte(' ')
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	return strings.Join(strings.Fields(b.String()), " ")
+}
+
+// looksBlocked reports an anti-bot notice in text a reader would see. Only
+// short texts qualify, so an article that merely mentions captchas is not
+// discarded.
 func looksBlocked(s string) bool {
 	if len([]rune(s)) > 1500 {
 		return false

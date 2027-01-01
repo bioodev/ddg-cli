@@ -34,6 +34,15 @@ func site(t *testing.T) *httptest.Server {
 		case "/json-captcha":
 			w.Header().Set("Content-Type", "application/json")
 			w.Write([]byte(`{"captcha":"required"}`))
+		case "/recaptcha":
+			w.Header().Set("Content-Type", "text/html")
+			w.Write([]byte(`<html><head><title>Artículo</title><script src="https://www.google.com/recaptcha/api.js" async defer></script></head><body><article><h1>T</h1><p>` + long + `</p></article></body></html>`))
+		case "/articulo-captcha":
+			w.Header().Set("Content-Type", "text/html")
+			w.Write([]byte(`<html><head><title>Captchas</title></head><body><article><h1>Captchas</h1><p>` + long + ` Los captcha son pruebas para distinguir humanos de bots.</p><p>` + long + `</p></article></body></html>`))
+		case "/desafio":
+			w.Header().Set("Content-Type", "text/html")
+			w.Write([]byte(`<html><head><title>Just a moment...</title></head><body><p>Enable JavaScript and cookies to continue</p></body></html>`))
 		case "/forbidden":
 			w.WriteHeader(403)
 		case "/blocked":
@@ -80,6 +89,24 @@ func TestBlockNoticeNotContent(t *testing.T) {
 	}
 	if p := r.Read(s.URL + "/json-captcha"); p.Content == "" || p.Blocked {
 		t.Errorf("JSON no se revisa con marcadores: %+v", p)
+	}
+}
+
+func TestNormalPageWithRecaptchaIsReadable(t *testing.T) {
+	s := site(t)
+	r := New(0, false)
+	for _, path := range []string{"/recaptcha", "/articulo-captcha"} {
+		p := r.Read(s.URL + path)
+		if p.Blocked || p.Content == "" || !strings.Contains(p.Content, "párrafo") {
+			t.Errorf("%s: una página normal no puede marcarse como bloqueada: %+v", path, p)
+		}
+	}
+}
+
+func TestChallengePageIsBlocked(t *testing.T) {
+	s := site(t)
+	if p := New(0, false).Read(s.URL + "/desafio"); p.Content != "" || !p.Blocked {
+		t.Fatalf("un desafío anti-bot debe bloquearse: %+v", p)
 	}
 }
 

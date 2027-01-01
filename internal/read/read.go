@@ -219,7 +219,7 @@ func (r *Reader) fetch(u *url.URL) (Page, bool) {
 	// so the marker check does not apply to them.
 	switch p.Via {
 	case "extracted":
-		if looksBlocked(p.Content) || looksBlocked(string(body[:min(len(body), 1500)])) {
+		if looksBlocked(p.Content) || looksBlocked(visibleText(body)) {
 			return Page{URL: p.URL, Blocked: true, Error: "blocked: anti-bot notice"}, true
 		}
 		if len([]rune(p.Content)) < minContent {
