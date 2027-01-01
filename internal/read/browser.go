@@ -17,15 +17,20 @@ type Browser struct {
 const browserTimeout = 45 * time.Second
 
 // Installed returns the browsers available in PATH. camoufox-cli is only used
-// when asked for.
-func Installed(camoufox bool) []Browser {
+// when asked for, and never when blockPrivate is set: it does its own
+// networking, which the private-address check cannot cover.
+func Installed(camoufox, blockPrivate bool) []Browser {
+	return browsers(exec.LookPath, camoufox, blockPrivate)
+}
+
+func browsers(lookPath func(string) (string, error), camoufox, blockPrivate bool) []Browser {
 	var out []Browser
-	if path, err := exec.LookPath("lightpanda"); err == nil {
+	if path, err := lookPath("lightpanda"); err == nil {
 		out = append(out, Browser{Name: "lightpanda", Dump: func(u string) (string, error) {
-			return runTool(path, "fetch", u, "--dump", "markdown")
+			return runTool(path, lightpandaArgs(u, blockPrivate)...)
 		}})
 	}
-	if path, err := exec.LookPath("camoufox-cli"); err == nil && camoufox {
+	if path, err := lookPath("camoufox-cli"); err == nil && camoufox && !blockPrivate {
 		out = append(out, Browser{Name: "camoufox", Dump: func(u string) (string, error) {
 			session := fmt.Sprintf("ddg-cli-%d-%d", os.Getpid(), time.Now().UnixNano())
 			defer runTool(path, "--session", session, "close")
@@ -36,6 +41,17 @@ func Installed(camoufox bool) []Browser {
 		}})
 	}
 	return out
+}
+
+// lightpandaArgs builds the fetch command. With blockPrivate, lightpanda
+// refuses private and loopback addresses after DNS resolution, including the
+// redirects it follows.
+func lightpandaArgs(u string, blockPrivate bool) []string {
+	args := []string{"fetch", u, "--dump", "markdown"}
+	if blockPrivate {
+		args = append(args, "--block-private-networks")
+	}
+	return args
 }
 
 func runTool(path string, args ...string) (string, error) {

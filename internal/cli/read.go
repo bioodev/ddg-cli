@@ -29,7 +29,7 @@ func allURLs(args []string) bool {
 // readPages fetches, filters and truncates.
 func readPages(urls []string, opts options, blockPrivate bool) []read.Page {
 	r := read.New(opts.timeout, blockPrivate)
-	r.Browsers = read.Installed(opts.camoufox)
+	r.Browsers = read.Installed(opts.camoufox, blockPrivate)
 	pages := r.ReadAll(urls)
 	for i := range pages {
 		p := &pages[i]
