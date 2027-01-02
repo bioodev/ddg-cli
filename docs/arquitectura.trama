@@ -47,7 +47,7 @@ nodo lectura [motor] 📖 Lectura
 nodo salida [externo] 🖥️ Formato y salida
   detalle: internal/cli, texto, URLs, markdown, JSON a stdout
   icono: monitor
-nodo lite [externo] 🦆 DuckDuckGo Lite
+nodo lite [externo] DuckDuckGo Lite
   detalle: GET inicial y POST por página
   icono: api
 

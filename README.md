@@ -1,4 +1,11 @@
-# ddg-cli
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo.svg" alt="ddg-cli" width="320">
+  </picture>
+</h1>
+
+**Busca, filtra, lee. Sin abrir el navegador.**
 
 DuckDuckGo desde la terminal: un binario estático en Go, sin API key y con salida que encaja en un pipe. Busca, filtra por dominio, texto o fecha, devuelve texto, URLs sueltas, markdown o JSON, y lee el contenido de las páginas como Markdown. Sirve a quien trabaja en shell y a los agentes de IA que necesitan encontrar URLs y leer lo que hay en ellas.
 
@@ -10,6 +17,29 @@ DuckDuckGo desde la terminal: un binario estático en Go, sin API key y con sali
 **Descargas:** [GitHub Releases](https://github.com/bioodev/ddg-cli/releases)
 
 Es un fork de [kr4phy/ddg-cli](https://github.com/kr4phy/ddg-cli). Conserva su diseño y corrige lo que estorbaba en el uso diario; ver [Diferencias del fork](#diferencias-del-fork).
+
+## Uso rápido
+
+```bash
+$ ddg-cli -n 2 "helm kubernetes"
+
+1.	Helm - The package manager for Kubernetes
+	URL: https://helm.sh/
+	Description: Helm is a tool for managing Kubernetes applications with charts, which are easy to create, version, share, and publish. ...
+
+2.	Quickstart Guide - Helm
+	URL: https://helm.sh/docs/intro/quickstart/
+	Description: Learn how to use Helm, a tool that simplifies the installation and management of Kubernetes applications. ...
+```
+
+```bash
+$ ddg-cli -u "kubernetes helm" | head -3
+https://helm.sh/
+https://helm.sh/docs/intro/install/
+https://github.com/helm/helm
+```
+
+La idea completa: una consulta entra, salen enlaces, sin nada en medio.
 
 ## Qué hace
 
@@ -127,29 +157,6 @@ La skill describe `read`, así que el binario debe ser v0.8.0 o posterior: las v
 ![Flujo de uso por un agente](docs/img/flujo-agente.svg)
 
 El diagrama se genera con [Trama](https://github.com/bioodev/trama) desde [docs/flujo-agente.trama](docs/flujo-agente.trama).
-
-## Uso rápido
-
-```bash
-$ ddg-cli -n 2 "helm kubernetes"
-
-1.	Helm - The package manager for Kubernetes
-	URL: https://helm.sh/
-	Description: Helm is a tool for managing Kubernetes applications with charts, which are easy to create, version, share, and publish. ...
-
-2.	Quickstart Guide - Helm
-	URL: https://helm.sh/docs/intro/quickstart/
-	Description: Learn how to use Helm, a tool that simplifies the installation and management of Kubernetes applications. ...
-```
-
-```bash
-$ ddg-cli -u "kubernetes helm" | head -3
-https://helm.sh/
-https://helm.sh/docs/intro/install/
-https://github.com/helm/helm
-```
-
-La idea completa: una consulta entra, salen enlaces, sin nada en medio.
 
 ## Recetas
 
@@ -412,7 +419,7 @@ internal/
   search/                  peticiones, paginación, parser HTML, filtros y fechas
     testdata/              páginas reales de DuckDuckGo Lite para las pruebas
 skills/ddg-cli/            skill para agentes
-docs/                      contexto, arquitectura, ADR, diagramas
+docs/                      contexto, arquitectura, ADR, identidad, diagramas
   specs/                   investigación de endpoints (viene del original)
 install.sh                 instalador para Linux y macOS
 Makefile                   build, pruebas, cobertura y lint

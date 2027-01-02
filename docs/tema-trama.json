@@ -1,0 +1,51 @@
+{
+  "label": "ddg-cli",
+  "paper": "#F7F4EE",
+  "ink": "#272629",
+  "accent": "#C8253D",
+  "grey": "#5E5557",
+  "line": "#8C8377",
+  "routes": [
+    "#C8253D",
+    "#5E5557",
+    "#272629"
+  ],
+  "zones": [
+    "#5E5557",
+    "#C8253D",
+    "#272629"
+  ],
+  "fonts": {
+    "title": "tema/fonts/ibm-plex-mono-latin-600-normal.woff2",
+    "body": [
+      {
+        "file": "tema/fonts/ibm-plex-sans-latin-400-normal.woff2",
+        "weight": "200 450"
+      },
+      {
+        "file": "tema/fonts/ibm-plex-sans-latin-600-normal.woff2",
+        "weight": "451 650"
+      },
+      {
+        "file": "tema/fonts/ibm-plex-sans-latin-700-normal.woff2",
+        "weight": "651 800"
+      }
+    ],
+    "mono": [
+      {
+        "file": "tema/fonts/ibm-plex-mono-latin-400-normal.woff2",
+        "weight": "200 500"
+      },
+      {
+        "file": "tema/fonts/ibm-plex-mono-latin-600-normal.woff2",
+        "weight": "501 650"
+      },
+      {
+        "file": "tema/fonts/ibm-plex-mono-latin-700-normal.woff2",
+        "weight": "651 800"
+      }
+    ]
+  },
+  "logo": "assets/logo.svg",
+  "mark": "assets/logo-mark.svg"
+}

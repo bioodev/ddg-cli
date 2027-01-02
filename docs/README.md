@@ -2,6 +2,7 @@
 
 - [context.md](context.md): propósito, audiencia, alcance y glosario.
 - [architecture.md](architecture.md): componentes, flujo, dependencias, CI y releases.
+- [design.md](design.md): identidad, colores, tipografía y reglas de uso.
 - [adr/0001-fork-bioodev.md](adr/0001-fork-bioodev.md): por qué existe este fork.
 - [adr/0002-estructura-y-mantenimiento-propio.md](adr/0002-estructura-y-mantenimiento-propio.md): paquetes internos y mantenimiento independiente.
 - [adr/0003-lectura-de-contenido.md](adr/0003-lectura-de-contenido.md): leer el contenido de las páginas.
