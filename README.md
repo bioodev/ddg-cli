@@ -9,6 +9,8 @@
 
 DuckDuckGo desde la terminal: un binario estático en Go, sin API key y con salida que encaja en un pipe. Busca, filtra por dominio, texto o fecha, devuelve texto, URLs sueltas, markdown o JSON, y lee el contenido de las páginas como Markdown. Sirve a quien trabaja en shell y a los agentes de IA que necesitan encontrar URLs y leer lo que hay en ellas.
 
+<p align="center"><img src="docs/img/loop.gif" alt="Animación: un agente de IA busca con ddg-cli, recibe JSON y ve el error cuando una página lo bloquea (recreación)" width="560"></p>
+
 [![CI](https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml)
 [![Licencia: Apache-2.0](https://img.shields.io/badge/licencia-Apache--2.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/github/go-mod/go-version/bioodev/ddg-cli)](go.mod)
