@@ -1,6 +1,6 @@
 # Diseño: lectura de contenido
 
-Decisión: [ADR 0003](../adr/0003-lectura-de-contenido.md). Aprobado y **implementado** el 2027-01-01 en la rama `feat/lectura-de-contenido`; **no publicado** (sin versión asignada). Los comportamientos de la implementación están en el [README](../../README.md#lectura-de-contenido) y el estado en [progreso.md](../progreso.md).
+Decisión: [ADR 0003](../adr/0003-lectura-de-contenido.md). Aprobado y **implementado** el 2027-01-01 en la rama `feat/lectura-de-contenido`; publicado en v0.8.0. Los comportamientos de la implementación están en [lectura.md](../lectura.md) y el estado en [progreso.md](../progreso.md).
 
 ## Uso
 

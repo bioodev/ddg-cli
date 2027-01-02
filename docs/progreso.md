@@ -36,7 +36,7 @@ Binario instalado en `~/.local/bin/ddg-cli`.
 ```bash
 go vet ./...        # OK
 gofmt -l .          # sin archivos por formatear
-go test ./...       # 52 funciones de prueba, 150 resultados con subpruebas; cobertura total 88 %
+go test ./...       # 58 funciones de prueba (contadas en el código)
 gitleaks detect     # 0 hallazgos en historial y en árbol (última revisión registrada, antes de la lectura)
 ```
 
@@ -54,7 +54,7 @@ Prueba manual de cada flag contra DuckDuckGo real: `-n 40 -p 5` devuelve 40;
 ## Publicado en v0.8.0: lectura de contenido
 
 - Diseño en `docs/plans/2027-01-01-plan-lectura-de-contenido.md`, decisión en ADR 0003.
-  El plan está implementado; no publicado todavía, sin número de versión asignado.
+  El plan está implementado y publicado en v0.8.0.
 - Implementado: `read URL...` (paralelo, hasta cuatro a la vez), `-content short|long|full`,
   `-find`, `-q` repetible, `-camoufox`, `internal/read` (descarga, `robots.txt` RFC 9309,
   extracción con `go-trafilatura`, escalado a `lightpanda` con su HTML por el mismo extractor,

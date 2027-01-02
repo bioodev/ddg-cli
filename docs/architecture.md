@@ -5,8 +5,7 @@ Go, sin servidor ni estado persistente.
 
 ![Arquitectura de ddg-cli](img/arquitectura.svg)
 
-Fuente del diagrama: [arquitectura.trama](arquitectura.trama), generado con [Trama](https://github.com/bioodev/trama). El diagrama aún no muestra la lectura de páginas: está pendiente de actualizar.
-
+Fuente del diagrama: [arquitectura.trama](arquitectura.trama), generado con [Trama](https://github.com/bioodev/trama).
 ## Componentes
 
 ```
@@ -15,6 +14,12 @@ internal/cli/            comando: flags, salida, versión, códigos de salida, m
 internal/read/          lectura de páginas: descarga, robots.txt, extracción, navegadores externos
 internal/search/         buscador: HTTP, paginación, parser, filtros, fechas
 internal/search/testdata páginas reales de DuckDuckGo Lite para las pruebas
+skills/ddg-cli/          skill para agentes
+docs/                    contexto, arquitectura, ADR, identidad, diagramas
+docs/specs/              investigación de endpoints (viene del original)
+install.sh               instalador para Linux y macOS
+Makefile                 build, pruebas, cobertura y lint
+.github/                 CI, OSV-Scanner, releases, Dependabot y plantillas
 ```
 
 `internal/` deja el código fuera de la API pública del módulo: nada externo depende de él (ver
@@ -49,7 +54,26 @@ internal/search/testdata páginas reales de DuckDuckGo Lite para las pruebas
 
 Si una página posterior falla, se devuelven los resultados ya reunidos junto con el error.
 
-Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [README](../README.md#como-skill-para-agentes)).
+Fuente del diagrama: [flujo-busqueda.trama](flujo-busqueda.trama).
+
+## Paginación
+
+El método obvio, añadir `&s=10` a la URL de Lite, no funciona: DuckDuckGo acepta el parámetro y devuelve
+siempre la misma primera página. Pasa igual con `html.duckduckgo.com`, y el endpoint `/d.js` responde con
+un reto de JavaScript.
+
+La paginación real pasa por el `next_form` de la propia página: un `POST /lite/` con sus campos ocultos
+(`q`, `s`, `dc`, `vqd`, `nextParams`, …). Este fork parsea ese formulario, lo envía y sigue el cursor, con
+una pausa entre páginas. Si una página no aporta nada nuevo, se detiene en lugar de dar vueltas.
+
+Si DuckDuckGo rompe el cursor, un `-limit` mayor a 10 degrada a una sola página en lugar de devolver datos
+erróneos.
+
+## Uso por un agente
+
+![Flujo de uso por un agente](img/flujo-agente.svg)
+
+Fuente del diagrama: [flujo-agente.trama](flujo-agente.trama).
 
 ## Flujo de una lectura
 
@@ -68,7 +92,7 @@ Uso por un agente: [flujo-agente.trama](flujo-agente.trama) (se muestra en el [R
 
 ## Pruebas
 
-52 funciones de prueba, 150 resultados con subpruebas, offline. Los fixtures de la búsqueda están en `internal/search/testdata/`; la lectura usa servidores `httptest`, y `internal/cli` apunta el `Searcher` a un servidor falso. Ninguna prueba usa la red. Cobertura medida en `e85097e`: `internal/cli` 90,0 %, `internal/read` 80,6 %, `internal/search` 92,5 %, total 88,3 %. `make cover` la calcula.
+58 funciones de prueba, offline. Cubren el parser HTML, el cursor de paginación, la detección anti-bot (exit `3`), los filtros de dominio, regex y fecha, los formatos de salida, el parseo de flags en cualquier posición y la lectura de páginas (`read`, `-find`, bloqueos, `robots.txt`, escalado a navegadores). Los fixtures de la búsqueda están en `internal/search/testdata/`; la lectura usa servidores `httptest`, y `internal/cli` apunta el `Searcher` a un servidor falso. Ninguna prueba usa la red. Cobertura medida en `e85097e`: `internal/cli` 90,0 %, `internal/read` 80,6 %, `internal/search` 92,5 %, total 88,3 %. `make cover` la calcula.
 
 ## CI y releases
 
