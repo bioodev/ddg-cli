@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Sponsored results (ads) are no longer returned as search results.
+- `-version` reports v0.8.0 in builds without `-ldflags` (`go install`); it still said v0.7.1.
 
 ## [v0.8.0] - 2027-01-01
 
