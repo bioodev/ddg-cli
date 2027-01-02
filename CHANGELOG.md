@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Sponsored results (ads) are no longer returned as search results.
+
 ## [v0.8.0] - 2027-01-01
 
 ### Added

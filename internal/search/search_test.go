@@ -347,3 +347,24 @@ func TestSearchBlockedStatusesAndLanguage(t *testing.T) {
 		t.Fatal(lang)
 	}
 }
+
+func TestParsePageSkipsSponsored(t *testing.T) {
+	rows, _, err := parsePage(openFixture(t, "lite-sponsored.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("got %d results, want 2 organic ones", len(rows))
+	}
+	for i, want := range []string{"money.usnews.com", "www.aarp.org"} {
+		if !strings.Contains(rows[i].URL, "//"+want+"/") {
+			t.Errorf("result %d: got %s, want %s", i+1, rows[i].URL, want)
+		}
+		if rows[i].Index != i+1 {
+			t.Errorf("result %d: got index %d", i+1, rows[i].Index)
+		}
+		if rows[i].Description == "" {
+			t.Errorf("result %d: empty description", i+1)
+		}
+	}
+}

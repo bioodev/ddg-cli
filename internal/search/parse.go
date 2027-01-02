@@ -105,6 +105,11 @@ func parseRows(rows []*html.Node) []SearchResult {
 	index := 1
 
 	for _, row := range rows {
+		// Ads are ordinary result rows marked only by this class.
+		if hasClass(row, "result-sponsored") {
+			continue
+		}
+
 		leftCell := firstChildElement(row, "td")
 		if leftCell == nil {
 			continue
