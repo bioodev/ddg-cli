@@ -92,7 +92,7 @@ Fuente del diagrama: [flujo-agente.trama](flujo-agente.trama).
 
 ## Pruebas
 
-58 funciones de prueba, offline. Cubren el parser HTML, el cursor de paginación, la detección anti-bot (exit `3`), los filtros de dominio, regex y fecha, los formatos de salida, el parseo de flags en cualquier posición y la lectura de páginas (`read`, `-find`, bloqueos, `robots.txt`, escalado a navegadores). Los fixtures de la búsqueda están en `internal/search/testdata/`; la lectura usa servidores `httptest`, y `internal/cli` apunta el `Searcher` a un servidor falso. Ninguna prueba usa la red. Cobertura medida en `e85097e`: `internal/cli` 90,0 %, `internal/read` 80,6 %, `internal/search` 92,5 %, total 88,3 %. `make cover` la calcula.
+59 funciones de prueba, offline. Cubren el parser HTML, el cursor de paginación, la detección anti-bot (exit `3`), los filtros de dominio, regex y fecha, los formatos de salida, el parseo de flags en cualquier posición y la lectura de páginas (`read`, `-find`, bloqueos, `robots.txt`, escalado a navegadores). Los fixtures de la búsqueda están en `internal/search/testdata/`; la lectura usa servidores `httptest`, y `internal/cli` apunta el `Searcher` a un servidor falso. Ninguna prueba usa la red. Cobertura medida en `e85097e`: `internal/cli` 90,0 %, `internal/read` 80,6 %, `internal/search` 92,5 %, total 88,3 %. `make cover` la calcula.
 
 ## CI y releases
 

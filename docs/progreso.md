@@ -1,4 +1,4 @@
-# Progreso — 2027-01-01
+# Progreso — 2027-01-02
 
 ## Objetivo
 
@@ -31,12 +31,19 @@ historia de upstream completa. Releases propias (detalle en `CHANGELOG.md`):
 
 Binario instalado en `~/.local/bin/ddg-cli`.
 
+## Después de v0.8.0 (sin publicar)
+
+- Los resultados patrocinados ya no se devuelven (filas `result-sponsored`).
+- `-version` informa v0.8.0 en compilaciones sin `-ldflags`.
+- README como portada; el detalle pasó a `uso.md`, `lectura.md` y `fork.md`.
+- Siguiente: publicar una versión.
+
 ## Verificación
 
 ```bash
 go vet ./...        # OK
 gofmt -l .          # sin archivos por formatear
-go test ./...       # 58 funciones de prueba (contadas en el código)
+go test ./...       # 59 funciones de prueba (contadas en el código)
 gitleaks detect     # 0 hallazgos en historial y en árbol (última revisión registrada, antes de la lectura)
 ```
 
