@@ -100,6 +100,8 @@ Trazos rectos de grosor constante. Radio de 4 px solo en bloques de código.
 
 El logo es la «/» con que se busca en `less` y `vim`, más el cursor: [logo.svg](assets/logo.svg) sobre
 fondo claro y [logo-dark.svg](assets/logo-dark.svg) sobre fondo oscuro.
+En el README va [logo-card.svg](assets/logo-card.svg), con fondo propio: GitHub puede mostrar un tema
+distinto al del sistema.
 
 ## Do's and Don'ts
 
