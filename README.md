@@ -1,17 +1,32 @@
+<div align="center">
+
 <h1>
   <img src="docs/assets/logo-card.svg" alt="ddg-cli" width="346">
 </h1>
 
-**Busca, filtra, lee. Sin abrir el navegador.**
+<p><b>Busca, filtra, lee. Sin abrir el navegador.</b></p>
+
+<p>DuckDuckGo desde la terminal,<br>para quien trabaja en shell y para agentes de IA.</p>
+
+<p>
+  <a href="https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml"><img src="https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/bioodev/ddg-cli/releases"><img src="https://img.shields.io/github/v/release/bioodev/ddg-cli" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-Apache--2.0-blue.svg" alt="Licencia: Apache-2.0"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/bioodev/ddg-cli" alt="Go"></a>
+</p>
+
+<p>
+  <a href="#uso-rápido">Uso</a> ·
+  <a href="#instalación">Instalación</a> ·
+  <a href="docs/README.md">Documentación</a> ·
+  <a href="CHANGELOG.md">Cambios</a>
+</p>
+
+<p><img src="docs/img/loop.gif" alt="Animación: un agente de IA busca con ddg-cli, recibe JSON y ve el error cuando una página lo bloquea (recreación)" width="560"></p>
+
+</div>
 
 DuckDuckGo desde la terminal: un binario estático en Go, sin API key y con salida que encaja en un pipe. Busca, filtra por dominio, texto o fecha, devuelve texto, URLs sueltas, markdown o JSON, y lee el contenido de las páginas como Markdown. Sirve a quien trabaja en shell y a los agentes de IA que necesitan encontrar URLs y leer lo que hay en ellas.
-
-<p align="center"><img src="docs/img/loop.gif" alt="Animación: un agente de IA busca con ddg-cli, recibe JSON y ve el error cuando una página lo bloquea (recreación)" width="560"></p>
-
-[![CI](https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/bioodev/ddg-cli/actions/workflows/ci.yml)
-[![Licencia: Apache-2.0](https://img.shields.io/badge/licencia-Apache--2.0-blue.svg)](LICENSE)
-[![Go](https://img.shields.io/github/go-mod/go-version/bioodev/ddg-cli)](go.mod)
-[![Release](https://img.shields.io/github/v/release/bioodev/ddg-cli)](https://github.com/bioodev/ddg-cli/releases)
 
 **Descargas:** [GitHub Releases](https://github.com/bioodev/ddg-cli/releases)
 
