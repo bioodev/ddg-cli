@@ -35,7 +35,7 @@ Binario instalado en `~/.local/bin/ddg-cli`.
 
 - Los resultados patrocinados ya no se devuelven (filas `result-sponsored`).
 - `-version` informa v0.8.0 en compilaciones sin `-ldflags`.
-- README como portada; el detalle pasó a `uso.md`, `lectura.md` y `fork.md`.
+- README como portada; el detalle pasó a `usage.md`, `reading.md` y `fork.md`.
 - Siguiente: publicar una versión.
 
 ## Verificación

@@ -44,7 +44,7 @@ https://github.com/helm/helm
 - Busca en DuckDuckGo Lite y camina varias páginas hasta cumplir `-limit`.
 - Filtra por dominio (`-d`, `-x`), por regex sobre título y descripción (`-g`, `-G`) y por fecha (`-df`, `-since`, `-until`).
 - Formatos: texto, mínimo (`-m`), URLs (`-u`), markdown (`-md`) y JSON (`-j`).
-- Lee páginas (`read`) y añade su contenido a los resultados (`-content`), sin IA: ver [lectura de contenido](docs/lectura.md).
+- Lee páginas (`read`) y añade su contenido a los resultados (`-content`), sin IA: ver [lectura de contenido](docs/reading.md).
 - Falla con claridad cuando DuckDuckGo responde con su challenge anti-bot, o con 403 o 429 (exit `3`).
 - Los flags funcionan antes o después de la consulta.
 
@@ -113,7 +113,7 @@ El repositorio incluye una [skill para agentes de código](skills/ddg-cli/SKILL.
 curl -fsSL https://raw.githubusercontent.com/bioodev/ddg-cli/main/install.sh | bash -s -- --skill
 ```
 
-Necesita el binario v0.8.0 o posterior: las versiones anteriores tratan `ddg-cli read <url>` como una búsqueda. Carpetas de destino, enlace desde un clon y contenido de la skill: [docs/uso.md](docs/uso.md#skill-para-agentes).
+Necesita el binario v0.8.0 o posterior: las versiones anteriores tratan `ddg-cli read <url>` como una búsqueda. Carpetas de destino, enlace desde un clon y contenido de la skill: [docs/usage.md](docs/usage.md#skill-para-agentes).
 
 ## Recetas
 
@@ -136,7 +136,7 @@ Necesita el binario v0.8.0 o posterior: las versiones anteriores tratan `ddg-cli
 | Solo los párrafos que importan | `ddg-cli read -find "cancel" https://go.dev/blog/context` |
 | Búsqueda con el contenido de cada resultado | `ddg-cli -n 3 -content short "golang context"` |
 
-Todas las opciones, formatos y filtros están en la [referencia de uso](docs/uso.md).
+Todas las opciones, formatos y filtros están en la [referencia de uso](docs/usage.md).
 
 ## Códigos de salida
 
@@ -147,7 +147,7 @@ Todas las opciones, formatos y filtros están en la [referencia de uso](docs/uso
 | `2` | Error de uso |
 | `3` | Bloqueo (challenge anti-bot, 403 o 429): espera y reintenta, no significa que nada coincidió |
 
-El detalle, incluido `read`, está en [docs/uso.md](docs/uso.md#códigos-de-salida).
+El detalle, incluido `read`, está en [docs/usage.md](docs/usage.md#códigos-de-salida).
 
 ## Arquitectura
 

@@ -1,7 +1,7 @@
 # Referencia de uso
 
 Opciones, formatos, filtros y códigos de salida de `ddg-cli`. La lectura de páginas (`read`,
-`-content`, `-find`) está en [lectura.md](lectura.md).
+`-content`, `-find`) está en [reading.md](reading.md).
 
 Los flags valen antes o después de la consulta: `ddg-cli -u "x y"` y `ddg-cli "x y" -u` hacen lo mismo.
 Los argumentos restantes se unen en una sola consulta.
@@ -28,7 +28,7 @@ La búsqueda envía `Accept-Language` según `-region`. Un 403 o un 429 de DuckD
 | `-minimal-output` | `-m` | Solo título y URL |
 | `-urls` | `-u` | URLs sueltas, una por línea |
 | `-markdown` | `-md` | Lista en markdown |
-| `-json` | `-j` | JSON con claves en minúscula (los campos de `read` están en [lectura.md](lectura.md)) |
+| `-json` | `-j` | JSON con claves en minúscula (los campos de `read` están en [reading.md](reading.md)) |
 | `-no-color` | | Desactiva el color ANSI |
 
 ### Filtros

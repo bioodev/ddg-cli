@@ -25,7 +25,7 @@ The fork is maintained independently (upstream has been inactive since 2026-06-0
 
 ## Before you start
 
-Read `docs/progreso.md` and confirm with the person which task to pick up before
+Read `PROGRESS.md` and confirm with the person which task to pick up before
 touching code. It carries the current state — what works, what is pending, and
 the dead ends already tried — so you do not repeat work that failed.
 

@@ -15,4 +15,4 @@ Investigación del proyecto original ([kr4phy/ddg-cli](https://github.com/kr4phy
 | [progress.md](progress.md) | Bitácora de la investigación (coreano) |
 
 Lo verificado después en este fork (paginación por `next_form`, `s` ignorado, `/d.js` con challenge)
-está en [../progreso.md](../progreso.md#callejones-sin-salida).
+está en [../../PROGRESS.md](../../PROGRESS.md#callejones-sin-salida).
